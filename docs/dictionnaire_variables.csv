@@ -860,6 +860,7 @@ ex_loco_l_musc;Anomalies locomotrices - Douleurs musculaires, zones de compressi
 ex_loco_l_trauma;Anomalies locomotrices - Lésion traumatique (Examen général détaillé);"1 = coche ; 0 = non coche"
 ex_loco_l_impot;Anomalies locomotrices - Impotence fonctionnelle (Examen général détaillé);"1 = coche ; 0 = non coche"
 ex_loco_l;Anomalies locomotrices - liste (Examen général détaillé);texte, valeurs separees par |
+cons_unique;Consultation initiale unique valant sortie (1 = oui) (Consultation unique);"1 = coche ; vide = non coche"
 pl_dtr_src;Origine de la DTR;"1 = calculee d apres les heures DF et HS ; 2 = saisie ; 3 = estimee d apres Pmax et les paliers (DTP seule connue) ; 4 = deduite de DTP - DT ; vide = DTR inconnue"
 pl_dtr_att_min;DTR attendue - minimum;"entier, minutes : remontee a 12 m/min, 10 s par metre entre paliers, arrondie a la minute superieure ; vide = Pmax inconnue"
 pl_dtr_att_max;DTR attendue - maximum;"entier, minutes : remontee a 9 m/min, 10 s par metre entre paliers, arrondie a la minute superieure ; vide = Pmax inconnue"
