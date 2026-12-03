@@ -7,8 +7,12 @@
    Les fiches ne transitent PAS par ce cache : elles vivent dans IndexedDB
    et dans le dossier choisi par l'utilisateur. Vider le cache ne les efface pas.
 */
-const VERSION = 'v10.1.1';
-const CACHE   = 'adp-' + VERSION;
+/* canal : le même mot que CANAL dans index.html. La version d'essai garde son cache sous un autre nom (« test-adp- ») : elle ne supprime pas, et la version principale ne supprime pas, le cache de l'autre
+   (les caches d'une adresse sont partagés entre les pages de cette adresse). */
+const CANAL   = 'principal';
+const VERSION = 'v13.0.0';
+const PREFIXE = CANAL === 'test' ? 'test-adp-' : 'adp-';
+const CACHE   = PREFIXE + VERSION;
 
 const SHELL = [
   './',
@@ -38,7 +42,7 @@ self.addEventListener('activate', e => {
     // les caches des versions précédentes (adp-v7.x, et fiche-neuro-v6.x avant le
     // changement de nom) sont supprimés ; celui de la version courante reste
     await Promise.all(keys
-      .filter(k => (k.startsWith('adp-') || k.startsWith('fiche-neuro-')) && k !== CACHE)
+      .filter(k => (CANAL === 'test' ? k.startsWith('test-adp-') : (k.startsWith('adp-') || k.startsWith('fiche-neuro-'))) && k !== CACHE)
       .map(k => caches.delete(k)));
     if (self.registration.navigationPreload) {
       try { await self.registration.navigationPreload.enable(); } catch (err) {}

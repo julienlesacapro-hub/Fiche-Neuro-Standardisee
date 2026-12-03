@@ -12,6 +12,7 @@ date_acc;Date de l'accident;AAAA-MM-JJ
 heure_acc;Heure de l'accident;HH:MM
 delai_min;Delai accident vers examen;"entier, minutes (calcule ; consultation initiale seulement, vide sur les fiches suivantes)"
 fiche_type;Type de consultation;"1 = consultation initiale (prise en charge en urgence) ; 2 = consultation de suivi ; 3 = consultation de sortie / CRH ; 4 = seance de recompression sans examen clinique (fiche rapide, numeros EX3b, EX3c...) ; vide = non renseigne (a lire comme 1)"
+cadre;Cadre de la consultation;"1 = Accident de plongee (ADD) ; 2 = Œdeme pulmonaire d’immersion (OPI) ; 3 = Mixte (accident de desaturation et OPI) ; 4 = Intoxication au monoxyde de carbone ; 5 = Embolie gazeuse ; 6 = Autre urgence hyperbare ; 7 = Consultation d’hyperbarie chronique (hors urgence) ; 8 = Consultation specialisee hors indications reconnues (off-label) ; 9 = Consultation d’expertise (professionnelle ou de loisir) ; les cadres 5 a 9 sont annonces pour les prochaines versions ; vide = fiche d avant la 11.1.1 (accident de plongee, a lire comme 1)"
 sexe;Sexe;"1 = M ; 2 = F ; 3 = Autre"
 age;Age a la date de l'examen;entier, annees revolues (calcule)
 age_mois;Age - mois en plus des annees (mineur);"entier 0 a 11, calcule ; seulement pour un patient de moins de 18 ans, vide pour un adulte"
@@ -393,38 +394,42 @@ bio_autre;Autres prélèvements (Actes);texte libre
 bio_res;Résultats marquants (Actes);texte libre
 ac_sonde;Sonde vésicale (Actes);"2 = Sonde à demeure ; 3 = Sondage évacuateur ; 0 = NON"
 ac_sonde_vol;Volume initial évacué (mL) (Actes);numerique (mL)
-im_ecg;ECG (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_ecg;ECG (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 ecg_fc;ECG — fréquence cardiaque (Examens complémentaires);numerique (bpm)
 ecg_qtc;ECG — QTc (Examens complémentaires);numerique (ms)
 ecg_txt;ECG — compte rendu (Examens complémentaires);texte libre
-im_rp;Radiographie thoracique (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_rp;Radiographie thoracique (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_rp_res;Radiographie thoracique — résultat (Examens complémentaires);texte libre
-im_tdm_thor;Scanner thoracique (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_tdm_thor;Scanner thoracique (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_tdm_thor_res;Scanner thoracique — résultat (Examens complémentaires);texte libre
-im_tdm_cer;Scanner cérébral (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_tdm_cer;Scanner cérébral (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_tdm_cer_res;Scanner cérébral — résultat (Examens complémentaires);texte libre
-im_irm_cer;IRM cérébrale (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_irm_cer;IRM cérébrale (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_irm_cer_res;IRM cérébrale — résultat (Examens complémentaires);texte libre
-im_irm_med;IRM médullaire (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_irm_med;IRM médullaire (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_irm_med_res;IRM médullaire — résultat (Examens complémentaires);texte libre
 im_irm_med_fc;IRM médullaire — facteur compressif (Examens complémentaires);"1 = OUI ; 0 = NON"
 im_irm_med_fc_type;IRM médullaire — type de facteur compressif (Examens complémentaires);texte libre
 im_irm_med_conc;IRM médullaire — concordance radio-clinique (Examens complémentaires);"1 = OUI ; 0 = NON"
-im_eto;Échographie cardiaque (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_eto;Échographie cardiaque (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_eto_fop;Échographie cardiaque — recherche de FOP (Examens complémentaires);"1 = coche ; vide = non coche"
 im_eto_res;Échographie cardiaque — résultat (Examens complémentaires);texte libre
-im_effort;Épreuve d’effort (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_effort;Épreuve d’effort (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_effort_res;Épreuve d’effort — résultat (Examens complémentaires);"0 = Normale ; 1 = Anormale"
 im_effort_txt;Épreuve d’effort — commentaire (Examens complémentaires);texte libre
-im_mapa;MAPA (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_mapa;MAPA (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 im_mapa_res;MAPA — résultat (Examens complémentaires);"0 = Normale ; 1 = Anormale"
 im_mapa_txt;MAPA — commentaire (Examens complémentaires);texte libre
-im_dtc;Doppler transcrânien (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_dtc;Doppler transcrânien (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
 dtc_repos;Doppler transcrânien — sans sensibilisation (Examens complémentaires);"0 = Absence de shunt D-G ; 1 = Shunt de bas grade ; 2 = Shunt de haut grade"
 dtc_sensib;Doppler transcrânien — après sensibilisation allongée (Examens complémentaires);"0 = Absence de shunt D-G ; 1 = Shunt de bas grade ; 2 = Shunt de haut grade"
-dtc_flack;Doppler transcrânien — pendant un test de Flack (Examens complémentaires);"0 = Absence de shunt D-G ; 1 = Shunt de bas grade ; 2 = Shunt de haut grade"
+dtc_flack;Doppler transcrânien — après sensibilisation en expiration forcée (10 s, 40 cmH2O) (Examens complémentaires);"0 = Absence de shunt D-G ; 1 = Shunt de bas grade ; 2 = Shunt de haut grade"
 dtc_txt;Doppler transcrânien — commentaire (Examens complémentaires);texte libre
-im_echopp;Échographie pleuro-pulmonaire (Examens complémentaires);"1 = OUI ; 0 = NON"
+im_echopp;Échographie pleuro-pulmonaire (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
+im_biopsie;Biopsie cutanée (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
+im_biopsie_res;Biopsie cutanée — résultat (Examens complémentaires);texte libre
+im_capillaro;Capillaroscopie (Examens complémentaires);"1 = OUI ; 0 = NON ; 2 = Demandé, en attente"
+im_capillaro_res;Capillaroscopie — résultat (Examens complémentaires);texte libre
 im_autre;Autres examens et résultats (Examens complémentaires);texte libre
 im_demande;Examens demandés, en attente (Examens complémentaires);texte libre
 ech_txt;Commentaire (Échographie pleuro-pulmonaire);texte libre
@@ -498,6 +503,8 @@ gds_hco3;HCO₃⁻ veineux (Gaz du sang veineux);"numerique decimal (mmol/L) ; v
 gds_hb;Hb (Gaz du sang veineux);"numerique decimal (g/dL) ; valeurs normales : femme 12 - 16 ; homme 13,5 - 17,5 ; un signe < ou > peut preceder la valeur"
 gds_ht;Ht (Gaz du sang veineux);"numerique decimal (%) ; valeurs normales : femme 37 - 46 ; homme 40 - 50 ; un signe < ou > peut preceder la valeur"
 gds_lac;Lactates veineux (Gaz du sang veineux);"numerique decimal (mmol/L) ; valeurs normales : 0,5 - 2,2 ; un signe < ou > peut preceder la valeur"
+gds_hbco;HbCO (carboxyhémoglobine) (Gaz du sang veineux);"numerique decimal (%) ; valeurs normales : 0 - 2 ; un signe < ou > peut preceder la valeur"
+gds_methb;MetHb (méthémoglobine) (Gaz du sang veineux);"numerique decimal (%) ; valeurs normales : 0 - 1,5 ; un signe < ou > peut preceder la valeur"
 lab_date;Date du prélèvement (Biologie);AAAA-MM-JJ
 lab_h;Heure du prélèvement (Biologie);HH:MM
 lab_leuco;Leucocytes (Biologie);"numerique decimal (G/L) ; valeurs normales : femme 4,020 - 11,420 ; homme 4,090 - 11,000 ; un signe < ou > peut preceder la valeur"
@@ -521,6 +528,338 @@ lab_alb;Albumine (Biologie);"numerique decimal (g/L) ; valeurs normales : 35,0 -
 lab_myo;Myoglobine (Biologie);"numerique decimal (µg/L) ; valeurs normales : femme 25,0 - 58,0 ; homme 28,0 - 72 ; un signe < ou > peut preceder la valeur"
 lab_tropo;Troponine (Biologie);"numerique decimal (ng/L) ; valeurs normales : 0 - 14 ; un signe < ou > peut preceder la valeur"
 lab_ntbnp;NT-pro-BNP (Biologie);"numerique decimal (ng/L) ; valeurs normales : femme 10 - 202 ; homme 10 - 63 ; un signe < ou > peut preceder la valeur"
+gaa_date;Date du prélèvement (Gaz du sang artériel);AAAA-MM-JJ
+gaa_h;Heure du prélèvement (Gaz du sang artériel);HH:MM
+gaa_fio2;FiO₂ (Gaz du sang artériel);"numerique decimal (%) ; valeurs normales : sans objet ; un signe < ou > peut preceder la valeur"
+gaa_ph;pH artériel (Gaz du sang artériel);"numerique decimal ; valeurs normales : 7,35 - 7,45 ; un signe < ou > peut preceder la valeur"
+gaa_po2;PaO₂ (Gaz du sang artériel);"numerique decimal (mmHg) ; valeurs normales : 80 - 100 ; un signe < ou > peut preceder la valeur"
+gaa_pco2;PaCO₂ (Gaz du sang artériel);"numerique decimal (mmHg) ; valeurs normales : femme 32 - 45 ; homme 35 - 48 ; un signe < ou > peut preceder la valeur"
+gaa_hco3;HCO₃⁻ artériel (Gaz du sang artériel);"numerique decimal (mmol/L) ; valeurs normales : 22 - 26 ; un signe < ou > peut preceder la valeur"
+gaa_sao2;SaO₂ (Gaz du sang artériel);"numerique decimal (%) ; valeurs normales : 95 - 100 ; un signe < ou > peut preceder la valeur"
+gaa_lac;Lactates artériels (Gaz du sang artériel);"numerique decimal (mmol/L) ; valeurs normales : 0,5 - 1,6 ; un signe < ou > peut preceder la valeur"
+gaa_hbco;HbCO (carboxyhémoglobine) (Gaz du sang artériel);"numerique decimal (%) ; valeurs normales : 0 - 2 ; un signe < ou > peut preceder la valeur"
+gaa_methb;MetHb (méthémoglobine) (Gaz du sang artériel);"numerique decimal (%) ; valeurs normales : 0 - 1,5 ; un signe < ou > peut preceder la valeur"
+co_source_chauff;Source présumée - Chauffage d’appoint (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_chaud;Source présumée - Chaudière ou chauffe-eau (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_poele;Source présumée - Poêle ou cheminée (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_brasero;Source présumée - Braséro ou barbecue (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_groupe;Source présumée - Groupe électrogène ou outil thermique (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_vehic;Source présumée - Moteur de véhicule (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_incendie;Source présumée - Fumées d’incendie (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_chicha;Source présumée - Narguilé (chicha) (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_plongee;Source présumée - Air respirable de plongée (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source_autre;Source présumée - Autre (Circonstances de l’intoxication);"1 = coche ; 0 = non coche"
+co_source;Source présumée - liste (Circonstances de l’intoxication);texte, valeurs separees par |
+co_source_txt;Précisions sur la source (appareil, état, ventilation) (Circonstances de l’intoxication);texte libre
+co_lieu;Lieu (Circonstances de l’intoxication);"1 = Domicile ; 2 = Lieu de travail ; 3 = Véhicule ; 4 = Bateau ; 5 = Établissement recevant du public ; 9 = Autre"
+co_lieu_txt;Lieu — à préciser (Circonstances de l’intoxication);texte libre
+co_contexte;Contexte (Circonstances de l’intoxication);"1 = Accidentelle ; 2 = Volontaire (tentative d’autolyse) ; 3 = Professionnelle ; 4 = Indéterminée"
+co_deb_date;Début de l’exposition (estimé) — date (Circonstances de l’intoxication);AAAA-MM-JJ
+co_deb_h;Début de l’exposition (estimé) — heure (Circonstances de l’intoxication);HH:MM
+co_fin_date;Fin de l’exposition (soustraction) — date (Circonstances de l’intoxication);AAAA-MM-JJ
+co_fin_h;Fin de l’exposition (soustraction) — heure (Circonstances de l’intoxication);HH:MM
+co_duree;Durée d’exposition estimée (Circonstances de l’intoxication);numerique, calcule (min)
+co_nb_expo;Personnes exposées (nombre) (Circonstances de l’intoxication);numerique
+co_nb_symp;dont symptomatiques (nombre) (Circonstances de l’intoxication);numerique
+co_animaux;Animaux domestiques malades ou morts (Circonstances de l’intoxication);"1 = OUI ; 0 = NON"
+co_detecteur;Détecteur de CO dans le local (Circonstances de l’intoxication);"1 = OUI ; 0 = NON"
+co_sympt_ceph;Symptômes - Céphalées (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_vert;Symptômes - Vertiges (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_nausee;Symptômes - Nausées ou vomissements (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_asth;Symptômes - Asthénie (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_visuel;Symptômes - Troubles visuels (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_confus;Symptômes - Confusion (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_mnes;Symptômes - Troubles mnésiques ou de la concentration (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_marche;Symptômes - Troubles de la marche (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_dlr_thor;Symptômes - Douleur thoracique (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_dyspnee;Symptômes - Dyspnée (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_palpit;Symptômes - Palpitations (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_myalgie;Symptômes - Myalgies ou crampes (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_compo;Symptômes - Irritabilité ou troubles du comportement (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt_somnol;Symptômes - Somnolence (Symptômes et évolution initiale);"1 = coche ; 0 = non coche"
+co_sympt;Symptômes - liste (Symptômes et évolution initiale);texte, valeurs separees par |
+co_pci;Perte de connaissance initiale (Symptômes et évolution initiale);"0 = Non ; 1 = Oui, brève ; 2 = Oui, prolongée ; 3 = Coma"
+co_pci_duree;Durée de la perte de connaissance (min) (Symptômes et évolution initiale);numerique (min)
+co_convuls;Convulsions (Symptômes et évolution initiale);"1 = OUI ; 0 = NON"
+co_histoire;Histoire de la maladie (Symptômes et évolution initiale);texte libre
+co_evol;Évolution depuis la soustraction à l’exposition (Symptômes et évolution initiale);"0 = Amélioré ; 1 = Stable ; 2 = Aggravé"
+co_moca;MoCA (/30) (Évaluation cognitive);numerique (/ 30)
+co_mmse;MMSE (/30) (Évaluation cognitive);numerique (/ 30)
+co_cogn_txt;Troubles cognitifs, mnésiques ou de l’attention (Évaluation cognitive);texte libre
+bio_co;Bilan intoxication au CO prélevé (Carboxyhémoglobine et oxygène);"1 = OUI ; 0 = NON"
+co_spco;SpCO (oxymètre de pouls à CO-oxymétrie) (Carboxyhémoglobine et oxygène);numerique (%)
+co_spco_h;Heure de la mesure de SpCO (Carboxyhémoglobine et oxygène);HH:MM
+co_o2_avant_min;Oxygène normobare avant la 1re mesure (HbCO, à défaut SpCO) (Carboxyhémoglobine et oxygène);numerique (min)
+co_grossesse;Grossesse (Gravité et indication d’oxygénothérapie hyperbare);"0 = Non ; 1 = Oui ; 2 = À vérifier (test demandé)"
+co_crit_pci;Critères retrouvés - Perte de connaissance (même brève) (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_coma;Critères retrouvés - Troubles de la conscience (Glasgow inférieur à 15) (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_neuro;Critères retrouvés - Signes neurologiques (déficit, signes cérébelleux, convulsions) (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_cogn;Critères retrouvés - Troubles cognitifs ou du comportement (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_cardio;Critères retrouvés - Signes cardiaques (douleur thoracique, palpitations, anomalie cardio-vasculaire, troponine élevée) (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_gross;Critères retrouvés - Grossesse (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_hbco;Critères retrouvés - HbCO élevée (25 % ou plus) (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit_lac;Critères retrouvés - Lactates élevés (Gravité et indication d’oxygénothérapie hyperbare);"1 = coche ; 0 = non coche"
+co_crit;Critères retrouvés - liste (Gravité et indication d’oxygénothérapie hyperbare);texte, valeurs separees par |
+co_ohb;Oxygénothérapie hyperbare (Gravité et indication d’oxygénothérapie hyperbare);"1 = Indiquée ; 0 = Non indiquée ; 2 = À discuter (avis spécialisé)"
+co_ohb_txt;Précisions (indication, contre-indication, avis demandé) (Gravité et indication d’oxygénothérapie hyperbare);texte libre
+co_declar_cap;Déclaration, signalement - Centre antipoison (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_declar_ars;Déclaration, signalement - ARS (déclaration obligatoire) (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_declar_pomp;Déclaration, signalement - Sapeurs-pompiers (mesures sur site) (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_declar_travail;Déclaration, signalement - Médecine ou inspection du travail (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_declar_maritime;Déclaration, signalement - Affaires maritimes (matériel de plongée) (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_declar_autre;Déclaration, signalement - Autre (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_declar;Déclaration, signalement - liste (Suivi et prévention);texte, valeurs separees par |
+co_declar_txt;Précisions sur la déclaration (Suivi et prévention);texte libre
+co_conseils;Prévention (Suivi et prévention);"1 = coche ; vide = non coche"
+co_expo_autres;Autres personnes exposées : examinées ou orientées (Suivi et prévention);texte libre
+co_suivi_neuropsy;Suivi à distance - Bilan neuropsychologique à distance (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_suivi_consult;Suivi à distance - Consultation de contrôle à 1 mois (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_suivi_irm;Suivi à distance - IRM cérébrale si symptômes persistants (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_suivi_cardio;Suivi à distance - Bilan cardiologique (Suivi et prévention);"1 = coche ; 0 = non coche"
+co_suivi;Suivi à distance - liste (Suivi et prévention);texte, valeurs separees par |
+co_suivi_txt;Précisions sur le suivi (Suivi et prévention);texte libre
+co_cv_dlr;Douleur thoracique (Examen cardio-vasculaire);"0 = Absente ; 1 = Atypique ; 2 = Typique (angineuse)"
+co_cv_rythme;Pouls régulier (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_cv_souffle;Souffle cardiaque (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_cv_ic;Signes d’insuffisance cardiaque (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_cv_choc;Signes d’hypoperfusion (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_cv_pouls;Pouls périphériques perçus (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_cv_txt;Précisions (Examen cardio-vasculaire);texte libre
+co_fumees;Signes d’inhalation de fumées (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_cyanure;Intoxication cyanhydrique associée suspectée (Examen cardio-vasculaire);"1 = OUI ; 0 = NON"
+co_ecg_rythme;Rythme (ECG : signes d’atteinte myocardique);"1 = Sinusal ; 2 = Tachycardie sinusale ; 3 = Fibrillation ou flutter atrial ; 4 = Autre trouble du rythme"
+co_ecg_repol;Trouble de la repolarisation ou signe ischémique (ECG : signes d’atteinte myocardique);"1 = OUI ; 0 = NON"
+co_ecg_isch_st_sus;Lesquels - Sus-décalage du ST (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_isch_st_sous;Lesquels - Sous-décalage du ST (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_isch_t_neg;Lesquels - Ondes T négatives (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_isch_q;Lesquels - Ondes Q (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_isch;Lesquels - liste (ECG : signes d’atteinte myocardique);texte, valeurs separees par |
+co_ecg_isch_loc;Territoire (ECG : signes d’atteinte myocardique);texte libre
+co_ecg_cond;Trouble de la conduction (ECG : signes d’atteinte myocardique);"1 = OUI ; 0 = NON"
+co_ecg_cond_t_bav;Lesquels - Bloc atrio-ventriculaire (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_cond_t_bbd;Lesquels - Bloc de branche droit (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_cond_t_bbg;Lesquels - Bloc de branche gauche (ECG : signes d’atteinte myocardique);"1 = coche ; 0 = non coche"
+co_ecg_cond_t;Lesquels - liste (ECG : signes d’atteinte myocardique);texte, valeurs separees par |
+co_ecg_esv;Extrasystoles ventriculaires (ECG : signes d’atteinte myocardique);"1 = OUI ; 0 = NON"
+co_k_air;Air ambiant : soustraction → début de l’oxygène (Cinétique de l’HbCO (estimation));numerique (min)
+co_k_ohb_delai;Délai 1re mesure → mise en pression (Cinétique de l’HbCO (estimation));numerique (min)
+co_iot;Patient intubé et ventilé (Table de recompression proposée);"1 = OUI ; 0 = NON"
+co_delai_ohb;Délai fin de l’exposition → mise en pression (Table de recompression proposée);numerique, calcule (min)
+chr_indic;Indication proposée (Indication et adressage);"1 = Lésion radio-induite : cystite radique ; 2 = Lésion radio-induite : rectite ou entérite radique ; 3 = Ostéoradionécrose mandibulaire ; 4 = Prévention de l’ostéoradionécrose (extraction dentaire en territoire irradié) ; 5 = Autre lésion radio-induite des tissus mous ; 6 = Surdité brusque idiopathique ; 7 = Pied diabétique (ulcère) ; 8 = Ulcère ou plaie ischémique chronique ; 9 = Ostéomyélite chronique réfractaire ; 10 = Ostéonécrose aseptique de la tête fémorale ; 11 = Greffe ou lambeau compromis ; 12 = Lésion traumatique des tissus (écrasement, syndrome des loges), en relais ; 13 = Infection nécrosante des tissus mous, en relais ; 99 = Autre (préciser)"
+chr_indic_txt;Indication — précisions (Indication et adressage);texte libre
+chr_adr_spe;Spécialité (Indication et adressage);"1 = ORL ; 2 = Chirurgie maxillo-faciale, stomatologie ; 3 = Radiothérapie, oncologie ; 4 = Urologie ; 5 = Gastro-entérologie, proctologie ; 6 = Diabétologie, endocrinologie ; 7 = Chirurgie vasculaire, angiologie ; 8 = Chirurgie orthopédique ; 9 = Dermatologie, plaies et cicatrisation ; 10 = Chirurgie plastique ; 11 = Infectiologie ; 12 = Médecine générale ; 99 = Autre (préciser)"
+chr_adr_spe_autre;Spécialité — à préciser (Indication et adressage);texte libre
+chr_adr_etab;Établissement ou cabinet (Indication et adressage);texte libre
+chr_adr_date;Date du courrier d’adressage (Indication et adressage);AAAA-MM-JJ
+chr_histoire;Histoire de la maladie (Indication et adressage);texte libre
+chr_ci_l_aucune;Contre-indications retrouvées - Aucune contre-indication retrouvée (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_pnx;Contre-indications retrouvées - Pneumothorax non drainé (contre-indication absolue) (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_bpco;Contre-indications retrouvées - BPCO, emphysème, bulles pulmonaires (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_asthme;Contre-indications retrouvées - Asthme non contrôlé (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_epil;Contre-indications retrouvées - Épilepsie non contrôlée (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_claustro;Contre-indications retrouvées - Claustrophobie (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_orl;Contre-indications retrouvées - Infection ORL aiguë, dysperméabilité tubaire (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_fievre;Contre-indications retrouvées - Fièvre, hyperthermie (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_icard;Contre-indications retrouvées - Insuffisance cardiaque décompensée (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_chimio;Contre-indications retrouvées - Chimiothérapie en cours (bléomycine, doxorubicine, cisplatine…) (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_disulf;Contre-indications retrouvées - Disulfirame (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_dispo;Contre-indications retrouvées - Dispositif implanté non validé en caisson (stimulateur, neurostimulateur, pompe…) (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_chir;Contre-indications retrouvées - Chirurgie récente thoracique ou de l’oreille (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_gross;Contre-indications retrouvées - Grossesse (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l_autre;Contre-indications retrouvées - Autre (préciser) (Contre-indications à l’OHB);"1 = coche ; 0 = non coche"
+chr_ci_l;Contre-indications retrouvées - liste (Contre-indications à l’OHB);texte, valeurs separees par |
+chr_ci_txt;Précisions (Contre-indications à l’OHB);texte libre
+chr_ind_ret;Indication retenue (Conclusion et prescription d’OHB);"1 = Oui ; 0 = Non ; 2 = À discuter"
+chr_ind_ret_txt;Indication retenue — libellé (Conclusion et prescription d’OHB);texte libre
+chr_ci_concl;Contre-indication à l’OHB (Conclusion et prescription d’OHB);"0 = Absente ; 1 = Relative, levée ou acceptée ; 2 = Présente : OHB récusée"
+chr_table;Table retenue (Conclusion et prescription d’OHB);"1 = A15 ; 2 = A15IOT ; 3 = A18IOT ; 4 = A18 ; 5 = B18 ; 6 = A18HeOx ; 7 = B18HeOx ; 8 = C18 ; 9 = Autre (préciser)"
+chr_pauses;Pauses à l’air (Conclusion et prescription d’OHB);"1 = OUI ; 0 = NON"
+chr_premed;Prémédication (Conclusion et prescription d’OHB);"1 = OUI ; 0 = NON"
+chr_premed_dci;Prémédication — DCI (Conclusion et prescription d’OHB);texte libre
+chr_premed_dose;Dose et voie (Conclusion et prescription d’OHB);texte libre
+chr_premed_moment;Moment de la prise (Conclusion et prescription d’OHB);texte libre
+chr_proto;Protocole (Conclusion et prescription d’OHB);"std = Standard : 1 séance par jour, 5 jours sur 7 ; surdite = Surdité brusque : 2 par jour pendant 2 jours, puis 1 par jour pendant 10 jours"
+chr_freq;Fréquence (Conclusion et prescription d’OHB);texte libre
+chr_nb;Nombre de séances prescrites (Conclusion et prescription d’OHB);numerique (séances)
+chr_reeval;Réévaluation attendue à (Conclusion et prescription d’OHB);numerique (séances)
+chr_date1;Date de la première séance (Conclusion et prescription d’OHB);AAAA-MM-JJ
+chr_h1;Créneau souhaité (Conclusion et prescription d’OHB);"07:45 = 07 h 45 ; 10:00 = 10 h 00 ; 12:45 = 12 h 45 ; 15:00 = 15 h 00"
+chr_rdv_date;Rendez-vous de consultation (réévaluation) — date (Conclusion et prescription d’OHB);AAAA-MM-JJ
+chr_rdv_h;Rendez-vous de consultation — heure (Conclusion et prescription d’OHB);HH:MM
+emb_cause;Origine (Circonstances de l’embolie);"1 = Iatrogène ; 2 = Plongée (surpression pulmonaire) ; 3 = Traumatique (plaie thoracique, blast) ; 9 = Autre"
+emb_geste;Geste en cause (Circonstances de l’embolie);"1 = Pose, utilisation ou ablation d’un cathéter veineux central ; 2 = Hémodialyse, aphérèse, circuit extracorporel ; 3 = Chirurgie cardiaque, circulation extracorporelle ; 4 = Neurochirurgie (position assise) ; 5 = Endoscopie digestive (CPRE…) ; 6 = Biopsie ou ponction pulmonaire transthoracique ; 7 = Cathétérisme ou angiographie artériels ; 8 = Autre chirurgie ; 9 = Obstétrique ; 10 = Ventilation mécanique ; 99 = Autre (préciser)"
+emb_geste_txt;Geste — précisions (Circonstances de l’embolie);texte libre
+emb_lieu;Service, établissement (Circonstances de l’embolie);texte libre
+emb_date;Date de l’événement (Circonstances de l’embolie);AAAA-MM-JJ
+emb_h;Heure de l’événement (Circonstances de l’embolie);HH:MM
+emb_type;Type d’embolie (Circonstances de l’embolie);"1 = Artérielle ; 2 = Veineuse ; 3 = Paradoxale (shunt droite-gauche) ; 4 = Indéterminée"
+emb_pos;Position au moment de l’événement (Circonstances de l’embolie);"1 = Décubitus dorsal ; 2 = Assise ou demi-assise ; 3 = Décubitus latéral gauche ; 4 = Trendelenburg ; 9 = Autre"
+emb_fop;Shunt droite-gauche connu (FOP…) (Circonstances de l’embolie);"1 = OUI ; 0 = NON"
+emb_sympt_pc;Symptômes initiaux - Perte de connaissance (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_coma;Symptômes initiaux - Coma (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_convuls;Symptômes initiaux - Convulsions (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_deficit;Symptômes initiaux - Déficit moteur (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_aphasie;Symptômes initiaux - Aphasie, trouble du langage (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_visuel;Symptômes initiaux - Troubles visuels, cécité corticale (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_confus;Symptômes initiaux - Confusion, agitation (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_ceph;Symptômes initiaux - Céphalées (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_acr;Symptômes initiaux - Arrêt cardio-respiratoire (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_choc;Symptômes initiaux - Hypotension, choc (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_rythme;Symptômes initiaux - Trouble du rythme (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_dlr_thor;Symptômes initiaux - Douleur thoracique (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_desat;Symptômes initiaux - Dyspnée, désaturation (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_livedo;Symptômes initiaux - Marbrures, livedo (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt_bulles;Symptômes initiaux - Air visible (cathéter, rétine, langue) (Symptômes et prise en charge avant recompression);"1 = coche ; 0 = non coche"
+emb_sympt;Symptômes initiaux - liste (Symptômes et prise en charge avant recompression);texte, valeurs separees par |
+emb_gcs_init;Glasgow initial (Symptômes et prise en charge avant recompression);numerique (/ 15)
+emb_iot;Intubé, ventilé (Symptômes et prise en charge avant recompression);"1 = OUI ; 0 = NON"
+emb_histoire;Histoire (Symptômes et prise en charge avant recompression);texte libre
+emb_o2;Oxygène à haute concentration (Symptômes et prise en charge avant recompression);"1 = OUI ; 0 = NON"
+emb_o2_h;Heure de début de l’oxygène (Symptômes et prise en charge avant recompression);HH:MM
+emb_aspi;Aspiration d’air par le cathéter (Symptômes et prise en charge avant recompression);"1 = OUI ; 0 = NON"
+emb_tdm_air;Air visible à l’imagerie (Symptômes et prise en charge avant recompression);"1 = OUI ; 0 = NON"
+emb_tdm_isch;Ischémie ou œdème à l’imagerie avant recompression (Symptômes et prise en charge avant recompression);"1 = OUI ; 0 = NON"
+emb_evol;Évolution avant recompression (Symptômes et prise en charge avant recompression);"0 = Amélioré ; 1 = Stable ; 2 = Aggravé"
+off_patho;Pathologie, indication demandée (Justification de l’indication (hors indications reconnues));texte libre
+off_statut;Statut de l’indication (Justification de l’indication (hors indications reconnues));"1 = Hors des indications reconnues ; 2 = Indication reconnue, situation particulière ; 3 = Dans un protocole de recherche"
+off_rationnel;Rationnel, justification (Justification de l’indication (hors indications reconnues));texte libre
+off_preuve;Meilleur niveau de preuve disponible (Justification de l’indication (hors indications reconnues));"1 = Essais randomisés ; 2 = Études observationnelles ; 3 = Séries de cas ; 4 = Avis d’experts ; 5 = Aucune donnée publiée"
+off_biblio;Références (Justification de l’indication (hors indications reconnues));texte libre
+off_echec;Échec ou contre-indication des traitements conventionnels (Justification de l’indication (hors indications reconnues));"1 = OUI ; 0 = NON"
+off_echec_txt;Traitements déjà essayés (Justification de l’indication (hors indications reconnues));texte libre
+off_rcp;Avis collégial (RCP, staff) (Avis collégial, consentement et évaluation);"1 = Avis collégial favorable ; 2 = Avis collégial défavorable ; 3 = À demander"
+off_rcp_date;Date de l’avis (Avis collégial, consentement et évaluation);AAAA-MM-JJ
+off_rcp_txt;Participants, précisions (Avis collégial, consentement et évaluation);texte libre
+off_info;Information spécifique délivrée (Avis collégial, consentement et évaluation);"1 = OUI ; 0 = NON"
+off_consent;Consentement écrit recueilli (Avis collégial, consentement et évaluation);"1 = OUI ; 0 = NON"
+off_fin;Prise en charge financière (Avis collégial, consentement et évaluation);"1 = Prise en charge habituelle ; 2 = Prise en charge dérogatoire ou à la charge du patient ; 3 = À préciser"
+off_objectif;Critères d’évaluation (objectif mesurable) (Avis collégial, consentement et évaluation);texte libre
+off_arret;Critères d’arrêt (Avis collégial, consentement et évaluation);texte libre
+exp_act;Activité (Motif de l’expertise);"1 = Plongée de loisir ; 2 = Encadrement de la plongée de loisir ; 3 = Plongée professionnelle (scaphandrier, travaux sous-marins) ; 4 = Travail en air comprimé (tunnelier, caisson) ; 5 = Plongée militaire ou de sécurité ; 6 = Personnel de caisson hyperbare ; 7 = Apnée ; 9 = Autre"
+exp_act_txt;Activité — précisions (classe, mention, employeur) (Motif de l’expertise);texte libre
+exp_motif;Motif (Motif de l’expertise);"1 = Avis d’aptitude initial ; 2 = Reprise après un accident de plongée ; 3 = Avis après une pathologie ou un traitement ; 4 = Recherche d’un shunt droite-gauche (FOP) ; 5 = Avis demandé par le médecin du travail ; 6 = Expertise médico-légale ou assurance ; 9 = Autre"
+exp_motif_txt;Motif — précisions (Motif de l’expertise);texte libre
+exp_dem;Demandeur (Motif de l’expertise);"1 = Le plongeur lui-même ; 2 = Médecin traitant ; 3 = Médecin fédéral ou du sport ; 4 = Médecin du travail ; 5 = Employeur ; 6 = Assureur, juridiction ; 9 = Autre"
+exp_acc_type;Type d’accident (Motif de l’expertise);"1 = ADD médullaire ; 2 = ADD cérébral ; 3 = ADD vestibulaire ; 4 = ADD cutané ou ostéo-articulaire ; 5 = Œdème pulmonaire d’immersion ; 6 = Surpression pulmonaire ; 7 = Barotraumatisme de l’oreille ; 9 = Autre"
+exp_acc_date;Date de l’accident ou du diagnostic (Motif de l’expertise);AAAA-MM-JJ
+exp_acc_ttt;Traitement reçu (recompression, séances) (Motif de l’expertise);texte libre
+exp_acc_seq;Séquelles (Motif de l’expertise);"1 = OUI ; 0 = NON"
+exp_acc_seq_txt;Séquelles — préciser (Motif de l’expertise);texte libre
+exp_acc_fact;Facteur favorisant identifié (Motif de l’expertise);texte libre
+exp_histoire;Histoire, éléments du dossier (Motif de l’expertise);texte libre
+exp_avis;Avis (Avis d’expertise);"1 = Apte ; 2 = Apte avec restrictions ; 3 = Inapte temporaire ; 4 = Inapte définitif ; 5 = Avis différé (examens en attente)"
+exp_restr_prof;Restrictions - Profondeur maximale limitée (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_sanspal;Restrictions - Plongée dans la courbe, sans palier obligatoire (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_nosucc;Restrictions - Pas de plongée successive ni consécutive (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_nitrox;Restrictions - Air suroxygéné (Nitrox) avec tables ou ordinateur à l’air (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_remontee;Restrictions - Remontée lente, palier de sécurité allongé (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_noeffort;Restrictions - Pas d’effort intense en plongée ni après (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_noalt;Restrictions - Pas de voyage en altitude ou en avion dans les 24 heures (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_encadre;Restrictions - Plongée encadrée uniquement (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_noapnee;Restrictions - Pas d’apnée (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr_autre;Restrictions - Autre (préciser) (Avis d’expertise);"1 = coche ; 0 = non coche"
+exp_restr;Restrictions - liste (Avis d’expertise);texte, valeurs separees par |
+exp_prof;Profondeur maximale (Avis d’expertise);numerique (m)
+exp_restr_txt;Restrictions — précisions (Avis d’expertise);texte libre
+exp_inapt_duree;Durée de l’inaptitude (Avis d’expertise);texte libre
+exp_reeval;Date de réévaluation (Avis d’expertise);AAAA-MM-JJ
+exp_exam;Examens demandés avant l’avis (Avis d’expertise);texte libre
+exp_motivation;Motivation de l’avis (Avis d’expertise);texte libre
+exp_dest;Destinataire du compte rendu (Avis d’expertise);texte libre
+urg_indic;Indication (Indication et contexte);"1 = Infection nécrosante des tissus mous (gangrène gazeuse, fasciite nécrosante) ; 2 = Écrasement de membre, fracture ouverte grave, syndrome des loges ; 3 = Ischémie aiguë post-traumatique, lambeau ou réimplantation compromis ; 4 = Surdité brusque ; 5 = Occlusion de l’artère centrale de la rétine ; 6 = Intoxication par les fumées d’incendie (cyanure associé) ; 7 = Brûlure étendue ; 8 = Abcès intracrânien ; 9 = Anémie aiguë sans transfusion possible ; 10 = Lésion radio-induite hémorragique (cystite, rectite) ; 99 = Autre (préciser)"
+urg_indic_txt;Précisions (Indication et contexte);texte libre
+urg_dem_spe;Spécialité (Indication et contexte);"1 = Urgences ; 2 = Réanimation ; 3 = Chirurgie orthopédique, traumatologie ; 4 = Chirurgie viscérale ; 5 = Chirurgie plastique, main ; 6 = ORL ; 7 = Ophtalmologie ; 8 = Infectiologie ; 9 = Neurochirurgie ; 10 = Urologie ; 11 = Médecine générale ; 99 = Autre (préciser)"
+urg_dem_spe_autre;Spécialité — à préciser (Indication et contexte);texte libre
+urg_dem_etab;Service, établissement (Indication et contexte);texte libre
+urg_dem_h;Heure de l’appel (Indication et contexte);HH:MM
+urg_deb_date;Début des symptômes ou de l’événement — date (Indication et contexte);AAAA-MM-JJ
+urg_deb_h;Début — heure (Indication et contexte);HH:MM
+urg_inf_loc;Localisation (Indication et contexte);texte libre
+urg_inf_chir;Débridement chirurgical réalisé (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_inf_chir_h;Heure du débridement (Indication et contexte);HH:MM
+urg_inf_atb;Antibiothérapie débutée (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_inf_atb_txt;Antibiotiques (Indication et contexte);texte libre
+urg_inf_choc;Choc septique (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_tr_meca;Mécanisme, membre atteint (Indication et contexte);texte libre
+urg_tr_gustilo;Fracture ouverte : classification de Gustilo (Indication et contexte);"1 = I ; 2 = II ; 3 = IIIA ; 4 = IIIB ; 5 = IIIC"
+urg_tr_chir;Chirurgie réalisée (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_tr_apo;Aponévrotomie réalisée (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_tr_pouls;Pouls distaux perçus (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_sb_cote;Côté (Indication et contexte);"1 = D ; 2 = G ; 3 = Bilat."
+urg_sb_db;Perte auditive moyenne (Indication et contexte);numerique (dB)
+urg_sb_acouph;Acouphènes (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_sb_vert;Vertiges (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_sb_cortico;Corticothérapie débutée (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_oa_cote;Côté (Indication et contexte);"1 = D ; 2 = G"
+urg_oa_av;Acuité visuelle (Indication et contexte);texte libre
+urg_oa_ophtalmo;Avis ophtalmologique obtenu (Indication et contexte);"1 = OUI ; 0 = NON"
+urg_histoire;Histoire (Indication et contexte);texte libre
+urg_delai;Délai début → mise en pression (Décision d’OHB et délai);numerique, calcule (min)
+urg_ohb;Oxygénothérapie hyperbare (Décision d’OHB et délai);"1 = Indiquée ; 0 = Non indiquée ; 2 = À discuter"
+urg_ohb_txt;Précisions (indication, contre-indication, avis) (Décision d’OHB et délai);texte libre
+urg_nb;Séances prévues (Décision d’OHB et délai);numerique (séances)
+urg_rythme;Rythme (Décision d’OHB et délai);texte libre
+urg_reeval;Réévaluation à (Décision d’OHB et délai);numerique (séances)
+emb_delai;Délai événement → mise en pression (Délai jusqu’à la recompression);numerique, calcule (min)
+chr_info;Information délivrée au patient (Information du patient et compte rendu);"1 = OUI ; 0 = NON"
+chr_info_txt;Éléments expliqués (Information du patient et compte rendu);texte libre
+chr_accord;Décision du patient (Information du patient et compte rendu);"1 = Accepte le traitement ; 2 = Souhaite réfléchir ; 0 = Refuse le traitement"
+chr_copie_mt;Copie du compte rendu au médecin traitant (Information du patient et compte rendu);"1 = OUI ; 0 = NON"
+sc_masquer_asia;Score ASIA - ne pas le mentionner dans la synthese, le CRH et le texte court (Score ASIA dans les comptes rendus);"1 = coche ; vide = non coche"
+ex_cv_l_tachy;Anomalies cardio-vasculaires - Tachycardie (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_brady;Anomalies cardio-vasculaires - Bradycardie (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_irreg;Anomalies cardio-vasculaires - Pouls irrégulier (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_hypoTA;Anomalies cardio-vasculaires - Hypotension artérielle (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_hyperTA;Anomalies cardio-vasculaires - Hypertension artérielle (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_souffle;Anomalies cardio-vasculaires - Souffle cardiaque (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_dlr_thor;Anomalies cardio-vasculaires - Douleur thoracique (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_icd;Anomalies cardio-vasculaires - Signes d’insuffisance cardiaque droite (turgescence jugulaire, reflux hépato-jugulaire, œdèmes) (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_icg;Anomalies cardio-vasculaires - Signes d’insuffisance cardiaque gauche (crépitants, orthopnée) (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_marbr;Anomalies cardio-vasculaires - Marbrures, temps de recoloration allongé (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_extr;Anomalies cardio-vasculaires - Extrémités froides (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_pouls;Anomalies cardio-vasculaires - Pouls périphérique aboli ou asymétrique (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l_cyan;Anomalies cardio-vasculaires - Cyanose (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_cv_l;Anomalies cardio-vasculaires - liste (Examen général détaillé);texte, valeurs separees par |
+ex_pneumo_l_polyp;Anomalies respiratoires - Polypnée (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_desat;Anomalies respiratoires - Désaturation (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_lutte;Anomalies respiratoires - Signes de lutte respiratoire (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_toux;Anomalies respiratoires - Toux (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_hemopt;Anomalies respiratoires - Hémoptysie (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_mousse;Anomalies respiratoires - Expectoration mousseuse (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_crep;Anomalies respiratoires - Crépitants (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_sibil;Anomalies respiratoires - Sibilants (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_mv;Anomalies respiratoires - Diminution du murmure vésiculaire (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_matite;Anomalies respiratoires - Matité (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_tympan;Anomalies respiratoires - Tympanisme (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_esc;Anomalies respiratoires - Emphysème sous-cutané (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l_dlr_pl;Anomalies respiratoires - Douleur thoracique respiratoire (pleurale) (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_pneumo_l;Anomalies respiratoires - liste (Examen général détaillé);texte, valeurs separees par |
+ex_abdo_l_dlr;Anomalies abdominales - Douleur abdominale (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_defense;Anomalies abdominales - Défense (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_contract;Anomalies abdominales - Contracture (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_distens;Anomalies abdominales - Distension, météorisme (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_nv;Anomalies abdominales - Nausées ou vomissements (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_diarr;Anomalies abdominales - Diarrhée (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_transit;Anomalies abdominales - Arrêt du transit (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_hepato;Anomalies abdominales - Hépatomégalie (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_masse;Anomalies abdominales - Masse palpable (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_globe;Anomalies abdominales - Globe vésical (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l_hernie;Anomalies abdominales - Orifice herniaire anormal (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_abdo_l;Anomalies abdominales - liste (Examen général détaillé);texte, valeurs separees par |
+ex_loco_l_dlr_art;Anomalies locomotrices - Douleur articulaire (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_epaule;Anomalies locomotrices - Épaule (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_coude;Anomalies locomotrices - Coude (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_poignet;Anomalies locomotrices - Poignet, main (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_hanche;Anomalies locomotrices - Hanche (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_genou;Anomalies locomotrices - Genou (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_cheville;Anomalies locomotrices - Cheville, pied (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_rachis;Anomalies locomotrices - Rachis (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_mobilite;Anomalies locomotrices - Limitation de la mobilité (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_oedeme;Anomalies locomotrices - Œdème, tuméfaction (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_musc;Anomalies locomotrices - Douleurs musculaires, zones de compression (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_trauma;Anomalies locomotrices - Lésion traumatique (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l_impot;Anomalies locomotrices - Impotence fonctionnelle (Examen général détaillé);"1 = coche ; 0 = non coche"
+ex_loco_l;Anomalies locomotrices - liste (Examen général détaillé);texte, valeurs separees par |
 pl_dtr_src;Origine de la DTR;"1 = calculee d apres les heures DF et HS ; 2 = saisie ; 3 = estimee d apres Pmax et les paliers (DTP seule connue) ; 4 = deduite de DTP - DT ; vide = DTR inconnue"
 pl_dtr_att_min;DTR attendue - minimum;"entier, minutes : remontee a 12 m/min, 10 s par metre entre paliers, arrondie a la minute superieure ; vide = Pmax inconnue"
 pl_dtr_att_max;DTR attendue - maximum;"entier, minutes : remontee a 9 m/min, 10 s par metre entre paliers, arrondie a la minute superieure ; vide = Pmax inconnue"
@@ -804,12 +1143,14 @@ subj_post_pied_G;Signes subjectifs - Plante G;"1 = Fourmillements ; 2 = Picoteme
 cut_nb;Lesions cutanees - nombre total de zones;entier 0-48
 cut_nb_D;Lesions cutanees - zones a DROITE;entier
 cut_nb_G;Lesions cutanees - zones a GAUCHE;entier
-cut_marbrures_nb;Lesions cutanees - zones : Marbrures (cutis marmorata);entier
-cut_erytheme_nb;Lesions cutanees - zones : Érythème;entier
-cut_oedeme_nb;Lesions cutanees - zones : Œdème;entier
-cut_prurit_nb;Lesions cutanees - zones : Prurit;entier
-cut_papules_nb;Lesions cutanees - zones : Papules, plaques;entier
-cut_emphyseme_nb;Lesions cutanees - zones : Emphysème sous-cutané;entier
+cut_marbrures_nb;Lesions cutanees - zones : Marbrures (type non précisé);entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_erytheme_nb;Lesions cutanees - zones : Érythème;entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_oedeme_nb;Lesions cutanees - zones : Œdème;entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_prurit_nb;Lesions cutanees - zones : Prurit;entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_papules_nb;Lesions cutanees - zones : Papules, plaques;entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_emphyseme_nb;Lesions cutanees - zones : Emphysème sous-cutané;entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_livedo_ret_nb;Lesions cutanees - zones : Marbrures (livedo réticulé);entier (une zone qui porte plusieurs lesions compte pour chacune)
+cut_livedo_ram_nb;Lesions cutanees - zones : Marbrures (livedo ramifié);entier (une zone qui porte plusieurs lesions compte pour chacune)
 cut_tetecou_D;Lesions cutanees - atteinte Tête / cou D;"1 = oui ; 0 = non"
 cut_tetecou_G;Lesions cutanees - atteinte Tête / cou G;"1 = oui ; 0 = non"
 cut_MS_D;Lesions cutanees - atteinte Membre supérieur D;"1 = oui ; 0 = non"
@@ -819,54 +1160,54 @@ cut_tronc_G;Lesions cutanees - atteinte Tronc G;"1 = oui ; 0 = non"
 cut_MI_D;Lesions cutanees - atteinte Membre inférieur D;"1 = oui ; 0 = non"
 cut_MI_G;Lesions cutanees - atteinte Membre inférieur G;"1 = oui ; 0 = non"
 cut_zones;Lesions cutanees - liste detaillee;texte, separees par |
-cut_ant_tete_D;Lesions cutanees - Face D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_tete_G;Lesions cutanees - Face G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_cou_D;Lesions cutanees - Cou ant. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_cou_G;Lesions cutanees - Cou ant. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_epaule_D;Lesions cutanees - Épaule / deltoïde D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_epaule_G;Lesions cutanees - Épaule / deltoïde G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_troncsup_D;Lesions cutanees - Thorax ant. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_troncsup_G;Lesions cutanees - Thorax ant. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_troncinf_D;Lesions cutanees - Abdomen D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_troncinf_G;Lesions cutanees - Abdomen G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_bassin_D;Lesions cutanees - Aine / pli inguinal D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_bassin_G;Lesions cutanees - Aine / pli inguinal G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_bras_D;Lesions cutanees - Bras ant. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_bras_G;Lesions cutanees - Bras ant. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_avantbras_D;Lesions cutanees - Avant-bras ant. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_avantbras_G;Lesions cutanees - Avant-bras ant. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_main_D;Lesions cutanees - Main (palmaire) D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_main_G;Lesions cutanees - Main (palmaire) G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_cuisse_D;Lesions cutanees - Cuisse ant. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_cuisse_G;Lesions cutanees - Cuisse ant. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_jambe_D;Lesions cutanees - Jambe ant. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_jambe_G;Lesions cutanees - Jambe ant. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_pied_D;Lesions cutanees - Pied (dos) D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_ant_pied_G;Lesions cutanees - Pied (dos) G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_tete_D;Lesions cutanees - Occiput D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_tete_G;Lesions cutanees - Occiput G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_cou_D;Lesions cutanees - Nuque D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_cou_G;Lesions cutanees - Nuque G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_epaule_D;Lesions cutanees - Épaule post. / trapèze D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_epaule_G;Lesions cutanees - Épaule post. / trapèze G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_troncsup_D;Lesions cutanees - Dos (région scapulaire) D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_troncsup_G;Lesions cutanees - Dos (région scapulaire) G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_troncinf_D;Lesions cutanees - Lombes D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_troncinf_G;Lesions cutanees - Lombes G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_bassin_D;Lesions cutanees - Fesse D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_bassin_G;Lesions cutanees - Fesse G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_bras_D;Lesions cutanees - Bras post. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_bras_G;Lesions cutanees - Bras post. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_avantbras_D;Lesions cutanees - Avant-bras post. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_avantbras_G;Lesions cutanees - Avant-bras post. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_main_D;Lesions cutanees - Main (dorsale) D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_main_G;Lesions cutanees - Main (dorsale) G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_cuisse_D;Lesions cutanees - Cuisse post. D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_cuisse_G;Lesions cutanees - Cuisse post. G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_jambe_D;Lesions cutanees - Mollet D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_jambe_G;Lesions cutanees - Mollet G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_pied_D;Lesions cutanees - Plante D;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
-cut_post_pied_G;Lesions cutanees - Plante G;"1 = Marbrures (cutis marmorata) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 0 = aucune ; vide = non renseigne"
+cut_ant_tete_D;Lesions cutanees - Face D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_tete_G;Lesions cutanees - Face G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_cou_D;Lesions cutanees - Cou ant. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_cou_G;Lesions cutanees - Cou ant. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_epaule_D;Lesions cutanees - Épaule / deltoïde D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_epaule_G;Lesions cutanees - Épaule / deltoïde G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_troncsup_D;Lesions cutanees - Thorax ant. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_troncsup_G;Lesions cutanees - Thorax ant. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_troncinf_D;Lesions cutanees - Abdomen D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_troncinf_G;Lesions cutanees - Abdomen G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_bassin_D;Lesions cutanees - Aine / pli inguinal D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_bassin_G;Lesions cutanees - Aine / pli inguinal G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_bras_D;Lesions cutanees - Bras ant. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_bras_G;Lesions cutanees - Bras ant. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_avantbras_D;Lesions cutanees - Avant-bras ant. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_avantbras_G;Lesions cutanees - Avant-bras ant. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_main_D;Lesions cutanees - Main (palmaire) D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_main_G;Lesions cutanees - Main (palmaire) G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_cuisse_D;Lesions cutanees - Cuisse ant. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_cuisse_G;Lesions cutanees - Cuisse ant. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_jambe_D;Lesions cutanees - Jambe ant. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_jambe_G;Lesions cutanees - Jambe ant. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_pied_D;Lesions cutanees - Pied (dos) D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_ant_pied_G;Lesions cutanees - Pied (dos) G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_tete_D;Lesions cutanees - Occiput D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_tete_G;Lesions cutanees - Occiput G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_cou_D;Lesions cutanees - Nuque D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_cou_G;Lesions cutanees - Nuque G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_epaule_D;Lesions cutanees - Épaule post. / trapèze D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_epaule_G;Lesions cutanees - Épaule post. / trapèze G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_troncsup_D;Lesions cutanees - Dos (région scapulaire) D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_troncsup_G;Lesions cutanees - Dos (région scapulaire) G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_troncinf_D;Lesions cutanees - Lombes D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_troncinf_G;Lesions cutanees - Lombes G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_bassin_D;Lesions cutanees - Fesse D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_bassin_G;Lesions cutanees - Fesse G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_bras_D;Lesions cutanees - Bras post. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_bras_G;Lesions cutanees - Bras post. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_avantbras_D;Lesions cutanees - Avant-bras post. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_avantbras_G;Lesions cutanees - Avant-bras post. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_main_D;Lesions cutanees - Main (dorsale) D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_main_G;Lesions cutanees - Main (dorsale) G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_cuisse_D;Lesions cutanees - Cuisse post. D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_cuisse_G;Lesions cutanees - Cuisse post. G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_jambe_D;Lesions cutanees - Mollet D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_jambe_G;Lesions cutanees - Mollet G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_pied_D;Lesions cutanees - Plante D;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
+cut_post_pied_G;Lesions cutanees - Plante G;"1 = Marbrures (type non précisé) ; 2 = Érythème ; 3 = Œdème ; 4 = Prurit ; 5 = Papules, plaques ; 6 = Emphysème sous-cutané ; 7 = Marbrures (livedo réticulé) ; 8 = Marbrures (livedo ramifié) ; plusieurs lesions sur la meme zone : codes reunis par + (exemple 4+7) ; 0 = aucune ; vide = non renseigne ; 1 = marbrures dont le type n etait pas precise (fiches d avant la 11.1.1)"
 pl_yoyo_crit;Plongee a yoyo - criteres remplis;"1 = variations d au moins 10 m et, si la surface est atteinte, intervalle de surface <= 15 min ; 0 = un critere non rempli ; vide = type de profil autre que yoyo ou amplitude non renseignee"
 ech_a_D_s_lat;Echographie pleuro-pulmonaire - poumon droit anterieur superieur lateral;"1 = A (profil A) ; 2 = B (lignes B) ; 3 = B++ (lignes B coalescentes) ; 4 = C (condensation) ; 5 = PNO (pneumothorax) ; vide = zone non examinee"
 ech_a_D_s_mdn;Echographie pleuro-pulmonaire - poumon droit anterieur superieur median;"1 = A (profil A) ; 2 = B (lignes B) ; 3 = B++ (lignes B coalescentes) ; 4 = C (condensation) ; 5 = PNO (pneumothorax) ; vide = zone non examinee"
@@ -944,7 +1285,7 @@ msh_sens;MEDSUBHYP - Signes sensitifs objectifs;"0 = Non (0 point) ; 1 = Oui (4 
 msh_mot;MEDSUBHYP - Signes moteurs;"0 = Non (0 point) ; 1 = Paresies (4 points) ; 2 = Paraplegie (5 points) ; vide = non cote. Valeur deduite de la fiche sauf cotation manuelle"
 msh_sphi;MEDSUBHYP - Atteinte du sphincter urinaire;"0 = Non (0 point) ; 1 = Oui (6 points) ; vide = non cote. Valeur deduite de la fiche sauf cotation manuelle"
 msh_total;MEDSUBHYP - score total;"entier 0-22 ; vide = un item au moins sans valeur, ou cotation au-dela de 24 heures"
-msh_grave;MEDSUBHYP - au-dessus du seuil;"1 = score >= 6 ; 0 = score < 6 ; vide = score non calcule"
+msh_grave;MEDSUBHYP - au-dessus du seuil;"1 = score >= 8 ; 0 = score < 8 ; vide = score non calcule"
 msh_manuels;MEDSUBHYP - items cotes a la main;"entier 0-6 ; un item cote a la main diverge de la valeur deduite de la fiche"
 vest_total;Score vestibulaire - score total;"entier 0-19 ; vide = un item au moins sans valeur"
 vest_vertige;Score vestibulaire - Vertige rotatoire;"0 = Absent (0 point) ; 1 = Non permanent ou simple sensation vertigineuse (1 point) ; 2 = Permanent (2 points) ; vide = non cote. Valeur deduite de l examen sauf cotation manuelle"

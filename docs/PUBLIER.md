@@ -18,6 +18,28 @@ https://julienlesacapro-hub.github.io/Fiche-Neuro-Standardisee/
 
 ---
 
+# Version principale (13.0.0) et onglets en essai
+
+Depuis la 13.0.0, `CANAL = 'principal'` (en tête du script de `index.html` et dans `sw.js`) : base de fiches **`adp`**, cache hors ligne `adp-…`,
+nom « ADP — accident de plongée », identifiant d'installation `/Fiche-Neuro-Standardisee/`. C'est la base de la version principale :
+**publiée à l'adresse de la version principale** (même dépôt, donc même origine), la 13.0.0 reprend les fiches déjà enregistrées dans le navigateur
+et le dossier de données déjà choisi. Les fiches saisies dans la version d'essai (base `adp-test`) n'y sont pas reprises (elles étaient fictives).
+
+- **Onglets validés** : la liste `CADRES_VALIDES` (en tête du script, après `cadreOf`) — 1 accident de plongée, 2 OPI, 3 mixte. Leurs fiches
+  s'écrivent dans le dossier de données (`fiches/…json`, `donnees_neuro.csv`) et partent par le couplage, comme avant.
+- **Onglets en essai** (tous les autres cadres, l'afflux massif, les plannings) : utilisables, avec le **bandeau orange** « onglet en essai ».
+  Leurs fiches sont des **fiches de test** : enregistrées dans ce navigateur uniquement ; ni fichier JSON, ni ligne du CSV, ni couplage des fiches.
+  Les plannings d'astreinte et des tables ne sont pas écrits dans `plannings/` (`PLANNINGS_DOSSIER = false`). L'événement d'afflux reste
+  partagé par le couplage (ce n'est pas une fiche).
+- **Valider un onglet** : ajouter son numéro de cadre à `CADRES_VALIDES` (ou mettre `PLANNINGS_DOSSIER = true`), incrémenter `VERSION` de `sw.js`,
+  republier. Ses fiches de test déjà saisies sur un poste seront alors écrites dans le dossier à la prochaine connexion ou relecture : les supprimer avant
+  si elles sont fictives.
+- **Refaire une version d'essai séparée** : `CANAL = 'test'` dans les deux fichiers, `name` « ADP TEST — accident de plongée », `short_name` « ADP test »,
+  `id` `/Fiche-Neuro-Standardisee-test/` dans les deux manifestes, et la publier dans un **dépôt séparé** (sinon les deux versions s'écrasent).
+- **Le couplage Firebase** n'a pas besoin de la publication : voir `docs/COUPLAGE_FIREBASE.md`.
+
+---
+
 # Partie 1 — La première fois
 
 ## 1.1 Choisir votre voie

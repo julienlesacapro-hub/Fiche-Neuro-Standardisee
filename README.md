@@ -2,7 +2,12 @@
 
 Outil de saisie pour la prise en charge d'un accident de plongée en médecine
 hyperbare : consultation initiale en urgence, consultations de suivi, compte
-rendu de séjour. Auteur : Dr Julien Lesaca. Version 10.1.1.
+rendu de séjour. Auteur : Dr Julien Lesaca. Version 13.0.0 (**version principale**).
+
+Onglets **validés** : accident de plongée, OPI, mixte — fiches écrites dans le dossier de données
+(`fiches/…json`, `donnees_neuro.csv`). Les autres onglets (CO, embolie gazeuse, autres urgences,
+chronique, off-label, expertise, afflux massif, plannings) sont **en essai** : utilisables, signalés par
+un bandeau, leurs fiches sont des fiches de test conservées sur le poste uniquement (voir `docs/PUBLIER.md`).
 
 Deux sorties, depuis la même saisie :
 
@@ -10,7 +15,7 @@ Deux sorties, depuis la même saisie :
    de consultation (compte rendu de prise en charge, fiche de suivi, compte rendu
    de séjour) ;
 2. un fichier `donnees_neuro.csv` unique qui s'incrémente, une ligne par fiche,
-   955 colonnes, prêt pour R, Python, SPSS, Jamovi ou Excel.
+   1296 colonnes, prêt pour R, Python, SPSS, Jamovi ou Excel.
 
 Depuis la consultation de sortie, le générateur de courriers du service (courriers,
 ordonnances, certificats) s'ouvre rempli avec ce que la fiche sait, et deux lignes à
@@ -21,9 +26,11 @@ et les numéros RPPS des médecins, et ce dépôt peut être public) : ADP en fa
 une copie une fois, puis la garde dans la base locale du navigateur.
 
 Aucune donnée ne quitte l'appareil. Pas de serveur, pas de compte, pas de requête
-réseau. **Une seule exception, facultative : la dictée vocale** de Chrome et d'Edge, qui
+réseau. **Deux exceptions, facultatives :** la **dictée vocale** de Chrome et d'Edge, qui
 confie l'audio à un service de transcription du navigateur (voir `docs/NOTICE.md`,
-« Dictée vocale »). Le code entier tient dans `index.html`.
+« Dictée vocale »), et, depuis la 11.1.1, le **couplage entre appareils** par Firebase
+Realtime Database (désactivé par défaut ; fiches et afflux massif chiffrés de bout en bout ; voir
+`docs/COUPLAGE_FIREBASE.md`). Le code entier tient dans `index.html`.
 
 ---
 
@@ -99,7 +106,7 @@ propose de l'appliquer.
 
 GitHub Pages rend ce dépôt **public**. Ne versionnez jamais de fiche remplie,
 de `donnees_neuro.csv`, de fiche ou de sauvegarde JSON (`187-2026_50987654-EX1.json`), de ligne
-Excel exportée, ni le sel de pseudonymisation, ni **le fichier du générateur de courriers** (signatures scannées
+Excel exportée, ni les plannings (`plannings/astreinte.json`, `plannings/tables.json` : noms du personnel, noms et adresses e-mail des patients), ni le sel de pseudonymisation, ni **le fichier du générateur de courriers** (signatures scannées
 et numéros RPPS des médecins : il se choisit dans l'application, jamais dans le dépôt).
 Le `.gitignore` fourni bloque déjà ces noms de fichiers. Vérifiez quand même
 avec `git status` avant chaque `commit`.
@@ -113,14 +120,16 @@ serveur interne à l'établissement, ou distribuez `index.html` par clé USB.
 ## Contenu du dépôt
 
 ```
-index.html                 application complète, fichier unique, 827 ko
+index.html                 application complète, fichier unique, 912 ko
 manifest.webmanifest       déclaration d'installation (nom, icônes, plein écran)
 sw.js                      service worker : démarrage hors ligne, mises à jour
 icons/                     icônes 32 à 1024 px, dont deux masquables Android
 brand_logo_source.png      le blason, fichier maître, pour régénérer les icônes
 docs/
   PUBLIER.md                   publier et mettre à jour, pas à pas
-  dictionnaire_variables.csv   955 variables, libellé et codage de chacune
+  dictionnaire_variables.csv   1296 variables, libellé et codage de chacune
+  COUPLAGE_FIREBASE.md         coupler deux appareils : mise en place, sécurité, dépannage
+  regles_firebase.json         règles de sécurité à copier dans la console Firebase
   NOTICE.md                    mode d'emploi clinique et technique
 native/                    projet Capacitor pour Android et iOS
 .nojekyll                  désactive le moteur Jekyll de GitHub Pages

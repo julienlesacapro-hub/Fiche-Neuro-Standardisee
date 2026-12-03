@@ -1,11 +1,21 @@
-# ADP — accident de plongée, version 10.1.1
+# ADP — accident de plongée, version 13.0.0 (version principale)
 
-Fichier unique : `index.html`. Aucun réseau, aucune dépendance externe, aucun compte.
+> **Onglets validés et onglets en essai (13.0.0).** Seules les fiches d'accident de plongée, d'OPI et mixtes s'écrivent dans le dossier
+> de données (fichier JSON dans `fiches`, ligne de `donnees_neuro.csv`) et partent par le couplage. Les autres onglets — intoxication au CO,
+> embolie gazeuse, autres urgences, consultation chronique, off-label, expertise, afflux massif, plannings d'astreinte et des tables — sont
+> **en essai** : ils s'utilisent normalement, un bandeau orange le rappelle, mais leurs fiches sont des **fiches de test** gardées dans ce
+> navigateur, sur ce poste : rien dans le dossier de données, rien dans le CSV, pas de couplage des fiches, pas de téléchargement automatique
+> du JSON. Les plannings ne sont pas écrits dans `plannings/`. L'événement d'afflux reste partagé par le couplage. Les exports manuels
+> (sauvegarde JSON, CSV téléchargé) contiennent toutes les fiches du poste, fiches de test comprises.
+
+Fichier unique : `index.html`. Aucune dépendance externe, aucun compte. Aucun réseau, sauf deux fonctions facultatives : la dictée vocale, et — depuis la 11.1.1 — le couplage
+entre appareils par Firebase (désactivé par défaut, chiffré de bout en bout, voir *Le couplage entre appareils*).
 Double-cliquez dessus, il s'ouvre dans votre navigateur et tout fonctionne.
 
 ADP couvre la prise en charge complète d'un accident de plongée : la consultation initiale en
 urgence, les consultations de suivi, et le compte rendu de séjour. L'examen neurologique standardisé
-en est le cœur.
+en est le cœur. Depuis la 11.1.1, chaque fiche a un **cadre** (accident de plongée, œdème pulmonaire d'immersion, mixte) et, depuis la 12.1.1,
+l'**intoxication au monoxyde de carbone** a son interface propre (voir *Le cadre de la consultation* et *L'intoxication au monoxyde de carbone*).
 
 Sur téléphone et tablette, installez-le plutôt comme application : icône sur l'écran d'accueil,
 plein écran, démarrage sans réseau. Voir *Installer sur téléphone et tablette* plus bas.
@@ -20,7 +30,7 @@ plein écran, démarrage sans réseau. Voir *Installer sur téléphone et tablet
 | Fichier exploitable, incrémental | `donnees_neuro.csv` | Réécrit automatiquement à chaque enregistrement de fiche |
 
 Un seul CSV pour tous les patients, toutes les consultations et tous les types de document.
-Une ligne = une fiche. 955 colonnes.
+Une ligne = une fiche. 1296 colonnes (1295 en 12.8.1 et 12.8.2, 1264 en 12.7.1, 1249 en 12.6.1, 1215 en 12.5.2 et 12.5.3, 1211 en 12.5.1, 1176 en 12.4.2, 1122 en 12.4.1, 1081 en 12.1.2 à 12.3.1, 1054 avant).
 
 Sans bouton de plus, chaque enregistrement écrit aussi la fiche entière au format **JSON** dans le
 dossier de données (un fichier par fiche), et chaque ouverture relit ce dossier pour la recherche d'un
@@ -419,6 +429,282 @@ sont renommés. La lettre figure dans le bandeau (« Examen n° 3b »), la liste
 
 ---
 
+## Le cadre de la consultation
+
+Depuis la 11.1.1, toute **nouvelle fiche** commence par une étape préalable : le **choix du cadre de la consultation**. Le cadre dit de quoi parle la consultation ; il détermine ce que la synthèse met en avant
+et prépare les futures interfaces du logiciel (une par cadre). Cliquez la carte du cadre : le formulaire s'ouvre, le curseur est sur le numéro de dossier.
+
+| Cadre | Code (colonne `cadre`) | État |
+|---|---|---|
+| Accident de plongée (ADD) | `1` | actif : l'interface actuelle |
+| Œdème pulmonaire d'immersion (OPI) | `2` | actif : même fiche, **sans score ASIA et sans table de recompression cochée d'office** (depuis la 12.1.1) ; l'examen cardio-respiratoire est mis en avant dans la synthèse |
+| Mixte (accident de désaturation et OPI) | `3` | actif : l'examen neurologique puis l'examen cardio-respiratoire sont mis en avant |
+| Intoxication au monoxyde de carbone | `4` | **actif depuis la 12.1.1** : interface propre, **proposée, à valider** (voir *L'intoxication au monoxyde de carbone*) |
+| Embolie gazeuse | `5` | **actif depuis la 12.5.1** : interface proposée, à valider (voir *Embolie gazeuse*) |
+| Autre urgence hyperbare | `6` | **actif depuis la 12.6.1** : interface proposée, à valider (voir *Autre urgence hyperbare*) |
+| Consultation d'hyperbarie chronique (hors urgence) | `7` | **actif depuis la 12.4.1** : interface proposée, à valider (voir *Consultation d'hyperbarie chronique*) |
+| Consultation spécialisée hors indications reconnues (off-label) | `8` | **actif depuis la 12.7.1** : interface proposée, à valider (voir *Consultation hors indications reconnues*) |
+| Consultation d'expertise (professionnelle ou de loisir) | `9` | **actif depuis la 12.8.1** : interface proposée, à valider (voir *Consultation d'expertise*) |
+
+- Depuis la 12.8.1, les neuf cadres sont actifs.
+- Le cadre se change ensuite dans l'onglet *Administratif* (champ **Cadre de la consultation**) ; le bandeau patient le rappelle (« OPI · Consultation initiale »). Choisir le cadre ne marque pas la fiche comme modifiée.
+- Un **ré-examen** et une **séance de recompression** reprennent le cadre de la fiche ouverte et ne repassent pas par l'écran du choix. Une fiche **enregistrée avant la 11.1.1** n'a pas de cadre : c'est une fiche d'accident de plongée (colonne `cadre` vide).
+- Dans `index.html`, le registre `CADRES` porte le code, le nom, le nom court (bandeau) et l'état de chaque cadre ; une section du `SPEC` peut se limiter à certains cadres avec la clé `cadres:[codes]`, et, depuis la 12.1.1, un **champ** aussi
+  (`cadres:[…]` : il n'est plus affiché pour les autres cadres, sa valeur reste dans la fiche) ; le titre d'une section peut changer selon le cadre (`tc:{4:'Terrain du patient'}`), comme le titre et le sous-titre d'un onglet (`lc`, `sc` de `PAGES`). C'est la base des interfaces à venir.
+- **Changer de cadre ne perd rien** : ce qui n'est plus affiché reste dans la fiche et réapparaît si l'on revient au cadre d'avant. Les valeurs proposées d'office que le nouveau cadre ne propose pas sont retirées quand elles n'ont pas été modifiées (la table B18 reste si une heure de
+  mise en pression ou une complication la fonde) ; sur une fiche pas encore enregistrée, celles que le nouveau cadre propose sont données aux cases vides.
+- **Œdème pulmonaire d'immersion seul** (depuis la 12.1.1) : quand le diagnostic retenu est l'œdème pulmonaire d'immersion **sans accident de désaturation** (à défaut de diagnostic : quand le cadre est « OPI »), il n'y a **aucun score ASIA** : la section « Score ASIA » de l'onglet
+  Examen neurologique disparaît, aucune colonne `asia_*` n'est calculée ni enregistrée, et la synthèse, le compte rendu d'hospitalisation, le texte court, le papier et la ligne Excel n'en parlent pas. Le cadre **mixte** et l'accident de désaturation gardent le score ASIA.
+  Sous le cadre OPI, **aucune table de recompression n'est cochée d'office** (la B18 reste proposée sous les cadres accident de plongée et mixte) ; une table choisie à la main, ou fondée sur une heure de mise en pression, reste. Un diagnostic « œdème pulmonaire d'immersion » retenu sous un autre cadre n'écrit pas non plus, dans la synthèse et le compte rendu,
+  une B18 restée seule (sans heure de mise en pression, de fin ni complication).
+
+---
+
+## L'intoxication au monoxyde de carbone (cadre 4)
+
+Depuis la **12.1.1**, le cadre **Intoxication au monoxyde de carbone** (code `4`, nom court « CO ») ouvre une **interface proposée, à valider** : elle remplace les encarts propres à la plongée par ceux de l'intoxication. Elle s'ouvre depuis la carte du cadre à la création d'une fiche,
+ou depuis le champ *Cadre de la consultation* de l'onglet Administratif (changer de cadre ne perd rien, voir *Le cadre de la consultation*). Le bandeau patient dit « CO · Consultation initiale » et n'a plus de « Accident n° ».
+
+**Ce qui est retiré pour ce cadre** (les valeurs déjà saisies restent dans la fiche) : la plongée, la plongée précédente, les facteurs favorisants et l'anamnèse de plongée ; dans l'encart du plongeur, les niveaux, l'organisme, l'expérience, le certificat et les antécédents de plongée (l'encart devient **Terrain du patient** :
+poids, taille, IMC, antécédents, tabac, traitement, allergies) ; l'ORL, le vestibulaire, les signes subjectifs, les lésions cutanées de désaturation, la miction, les sensibilités, la grille **ASIA**, les scores MEDSUBHYP et vestibulaire (masqués) ; la douleur rachidienne ; les bilans « accident de plongée » et « œdème pulmonaire d'immersion », la prednisolone,
+le numéro d'accident, la localisation à l'appel, l'aspirine ; à la sortie, les séquelles MJOAS et l'inaptitude à la plongée. **Aucune valeur n'est proposée d'office** (ni B18, ni aspirine, ni bilans, ni profil, ni déséquipement, ni MJOAS) et le diagnostic **Accident biochimique — intoxication au monoxyde de carbone** est proposé sur une fiche neuve
+(il s'en va si l'on quitte le cadre sans l'avoir modifié). « Tout renseigner comme NORMAL » ne cote ni les sensibilités ni les champs retirés.
+
+**Les onglets** (consultation initiale) :
+
+| Onglet | Encarts |
+|---|---|
+| 2 · Anamnèse et intoxication | **Terrain du patient** ; **Circonstances de l'intoxication** ; **Symptômes et évolution initiale** |
+| 3 · Examen clinique général | constantes, conscience, fonctions supérieures, examen par appareil, signes fonctionnels (céphalées, douleur cotée) |
+| 4 · Examen neurologique | réflexes, force, coordination, équilibre et marche, **Évaluation cognitive**, conclusion de l'examen clinique |
+| 5 · Examens complémentaires | **Carboxyhémoglobine et oxygène** ; actes ; gaz du sang veineux et artériel (HbCO, méthémoglobine) ; biologie ; examens |
+| 6 · Conclusion et évolution | **Gravité et indication d'oxygénothérapie hyperbare** ; recompression ; traitements ; diagnostic retenu ; **Suivi et prévention** ; orientation |
+
+Sur une consultation de suivi ou de sortie, l'onglet 2 disparaît (comme celui de la plongée) ; l'évaluation cognitive, le CO, la gravité et le suivi restent.
+
+- **Circonstances** : *source présumée* (chauffage d'appoint, chaudière ou chauffe-eau, poêle ou cheminée, braséro ou barbecue, groupe électrogène ou outil thermique, moteur de véhicule, fumées d'incendie, narguilé, air respirable de plongée, autre) et ses précisions ; *lieu* (domicile, lieu de travail, véhicule, bateau,
+  établissement recevant du public, autre) ; *contexte* (accidentelle, volontaire — tentative d'autolyse, écrite en gras —, professionnelle, indéterminée) ; **début et fin d'exposition estimés**, d'où la **durée d'exposition calculée** en minutes (rien si la fin précède le début ou si une date manque) ; nombre de personnes exposées et de symptomatiques ; animaux domestiques malades ou morts ;
+  détecteur de CO dans le local.
+- **Symptômes** : quatorze cases (céphalées, vertiges, nausées ou vomissements, asthénie, troubles visuels, confusion, troubles mnésiques ou de la concentration, troubles de la marche, douleur thoracique, dyspnée, palpitations, myalgies ou crampes, irritabilité ou troubles du comportement, somnolence) ; **perte de connaissance initiale** (non, brève,
+  prolongée, coma) et sa durée ; convulsions ; histoire de la maladie (avec des phrases à cliquer) ; évolution depuis la soustraction à l'exposition.
+- **Évaluation cognitive** : **MoCA** et **MMSE** sur 30 (en gras sous 26 et sous 27) et les troubles décrits.
+- **Carboxyhémoglobine et oxygène** : bilan CO prélevé ; **rappel des HbCO saisies** dans les gaz du sang du dossier (en rouge au-dessus de 2 %) ; **SpCO** et son heure ; **minutes d'oxygène normobare avant le 1er prélèvement** (sous oxygène la HbCO baisse vite : la première valeur sous-estime l'exposition). La HbCO se saisit dans les encarts *Gaz du sang artériel* ou *veineux*.
+- **Gravité et indication d'oxygénothérapie hyperbare** : une **aide**, jamais une décision. L'encart propose, **d'après la fiche**, les critères retrouvés : perte de connaissance (même brève) ; troubles de la conscience (Glasgow inférieur à 15, AVPU altéré, coma) ; signes neurologiques (déficit moteur ou de coordination, signe pyramidal, paralysie faciale, troubles de la parole ou visuels, convulsions) ;
+  troubles cognitifs ou du comportement (MoCA inférieur à 26, MMSE inférieur à 27, confusion, troubles mnésiques, désorientation) ; signes cardiaques (douleur thoracique, palpitations, anomalie cardio-vasculaire à l'examen, troponine au-dessus de 14 ng/L) ; **grossesse** (question posée aux femmes seulement : non, oui, à vérifier) ;
+  **HbCO de 25 % ou plus** (constante `CO_HBCO_SEUIL`) ; lactates au-dessus des valeurs normales. Le bouton **reprendre ces critères** les coche ; **les critères cochés et l'indication (Indiquée, Non indiquée, À discuter — avis spécialisé) restent ceux du médecin**, avec un texte de précisions. L'encart se remet à jour à chaque saisie.
+- **Suivi et prévention** : déclaration ou signalement (centre antipoison, ARS, sapeurs-pompiers, médecine ou inspection du travail, affaires maritimes, autre) ; consignes de prévention données (case) ; autres personnes exposées, examinées ou orientées ; suivi à distance (bilan neuropsychologique, consultation de contrôle à 1 mois, IRM cérébrale si symptômes persistants, bilan cardiologique).
+
+**La synthèse, le compte rendu, le texte court et le papier** suivent. La synthèse remplace *Le plongeur* et *La plongée* par **Le patient** et **Circonstances de l'intoxication**, écrit **Histoire des symptômes** (récit, symptômes, perte de connaissance en gras, convulsions, évolution), ajoute le **SpCO** aux constantes, dit l'examen **neurologique puis cardio-respiratoire** en détail,
+ajoute **Évaluation cognitive**, une ligne **Carboxyhémoglobine** aux examens paracliniques (en gras au-dessus de 2 %, avec les minutes d'oxygène avant le 1er prélèvement), **Gravité et indication d'oxygénothérapie hyperbare** (après le diagnostic retenu) et **Suivi et prévention** (après la conduite à tenir). Aucune table n'y est écrite sans qu'on l'ait cochée. Le tableau du gaz du sang artériel porte la HbCO en rouge. Dans le **texte court**,
+la HbCO, l'indication d'OHB et la perte de connaissance sont parmi les dernières phrases retirées. Le **compte rendu d'hospitalisation** reprend les paragraphes de la fiche initiale, la gravité et l'indication d'OHB **de la première fiche qui les porte** (l'admission), le suivi et la prévention **de la plus récente** ; ni score MJOAS ni aptitude à la plongée. Le **papier** est titré « INTOXICATION AU MONOXYDE DE CARBONE »
+(« Date / heure de l'intoxication », « Délai intoxication→examen ») : sa première page porte l'entrée, le terrain, les circonstances et les symptômes ; l'examen neurologique se termine par l'évaluation cognitive et la conclusion ; la page de la prise en charge porte le CO, la gravité et le suivi ; **ni grille ASIA, ni schémas sensitifs, ni pallesthésie, ni miction, ni ORL, ni scores**.
+
+**Les fichiers de données** : 79 colonnes s'ajoutent (voir *Structure des colonnes*) : `bio_co`, `co_*` ; une liste à cases a une colonne par case (`co_source_chauff`…), le dictionnaire donne les codes. Les lignes Excel ADP et COHB se composent sans erreur pour un dossier de CO (pas d'adaptation propre : les colonnes de plongée y sont vides).
+
+### Depuis la 12.1.2 : interface recentrée sur l'indication
+
+- **Examen neurologique simplifié** : pour ce cadre, la vidéonystagmoscopie, le sens du nystagmus, le signe de Hoffmann, les trépidations, les contractions spontanées, le sphincter anal (VAC, DAP) et les items « hors ASIA » de la force sont masqués (valeurs conservées). Restent : conscience, pupilles, fonctions supérieures, réflexes ostéo-tendineux et cutanés plantaires, motricité globale et déficit par membre, coordination, évaluation cognitive.
+- **Examen cardio-vasculaire** (onglet 3, encart propre ; remplace l'item « Anomalie cardio-vasculaire » de l'examen général, qui en est déduit pour la synthèse) : douleur thoracique (absente, atypique, typique), pouls régulier, souffle, signes d'insuffisance cardiaque, signes d'hypoperfusion, pouls périphériques ; en cas d'incendie, signes d'inhalation de fumées et intoxication cyanhydrique suspectée. Rappel : atteinte myocardique chez 37 % des intoxications modérées à sévères (Satran, JACC 2005, doi:10.1016/j.jacc.2005.01.044), associée à une mortalité à long terme plus élevée (Henry, JAMA 2006, doi:10.1001/jama.295.4.398).
+- **ECG : signes d'atteinte myocardique** (onglet 5, juste au-dessus des examens) : rythme, trouble de la repolarisation (sus- ou sous-décalage du ST, ondes T négatives, ondes Q, territoire), trouble de la conduction (BAV, BBD, BBG), extrasystoles ventriculaires, et le **QTc** jugé allongé à partir de 450 ms chez l'homme, 460 ms chez la femme (seuils usuels). Un ECG anormal s'affiche en rouge, s'écrit en gras dans la synthèse et compte dans le critère « signes cardiaques » (avec le NT-proBNP élevé).
+- **Cinétique de l'HbCO (estimation)** (onglet 5) : à partir de la 1re HbCO sanguine du dossier (à défaut de la SpCO), des minutes en **air ambiant** entre la fin de l'exposition et l'oxygène, et des minutes **sous oxygène normobare** avant la mesure (proposées d'après les heures saisies, modifiables), l'encart estime l'HbCO **à la fin de l'exposition** et le délai jusqu'au **seuil** (5 % ; 10 % chez le fumeur, seuils de Sebbane, Respir Care 2013, doi:10.4187/respcare.02313) sous O₂ normobare continu et avec OHB après le délai saisi, avec une courbe. Demi-vies : 320 min en air (Peterson et Stewart 1970), **74 ± 25 min** sous O₂ normobare (Weaver, Chest 2000, doi:10.1378/chest.117.3.801), environ 20 min en OHB (revue : Culnan 2018, doi:10.1097/SAP.0000000000001351). Le modèle est une décroissance exponentielle simple : l'OHB est appliquée à toute la durée de la table (coupures en air ignorées : optimiste), sans retour au CO endogène ; au-delà de 50 % estimés, la valeur n'est qu'un ordre de grandeur. Une SpCO ne donne qu'une estimation indicative (limites d'agrément de −7,1 à +8,6 points : Papin, Eur J Emerg Med 2023, doi:10.1097/MEJ.0000000000001043). La **durée d'exposition** date le début de l'élimination ; sans la concentration ambiante, elle ne permet pas d'estimer la charge en CO.
+- **L'OHB et le délai** : l'OHB raccourcit l'élimination, mais la normalisation de l'HbCO n'est pas son objectif ; le bénéfice démontré porte sur les séquelles cognitives (25 % contre 46 % à 6 semaines, trois séances en 24 h : Weaver, NEJM 2002, doi:10.1056/NEJMoa013121), et les séquelles retardées ne sont prédites ni par la clinique ni par le taux de CO (Thom, Ann Emerg Med 1995, doi:10.1016/s0196-0644(95)70261-x). **Une HbCO normalisée ne retire pas l'indication.**
+- **Table de recompression proposée** (onglet 6, entre la gravité et la recompression), quand l'OHB est cotée « Indiquée » : **A18** en présence de signes neurologiques (critères « signes neurologiques », « troubles de la conscience » ou « troubles cognitifs ou du comportement »), **A15** sinon ; **A18IOT / A15IOT** si le patient est intubé et ventilé (nouvelle question). Un bouton coche la table ; rien n'est coché d'office. L'encart calcule aussi le **délai fin de l'exposition → mise en pression**. Le délai « 1ers symptômes → recompression », propre à la plongée, est masqué.
+- **Fichiers de données** : 27 colonnes s'ajoutent (`co_cv_*`, `co_fumees`, `co_cyanure`, `co_ecg_*`, `co_k_air`, `co_k_ohb_delai`, `co_iot`, `co_delai_ohb`), à la suite des colonnes du formulaire : les colonnes calculées qui suivent (`pl_dtr_src`, constantes, scores, `created`, `updated`) se décalent, leur nom ne change pas (la relecture du CSV se fait par nom de colonne).
+
+**À valider** : le contenu de chaque encart, la liste des critères et le seuil de HbCO (25 %), les libellés, la place de chaque encart, la règle de proposition de la table (A18 / A15, depuis la 12.1.2 : ce qui compte comme « signe neurologique »), le modèle de cinétique de l'HbCO, et l'usage des lignes Excel.
+
+---
+
+## Afflux massif — intoxication au monoxyde de carbone (depuis la 12.2.1)
+
+Une carte **Afflux massif** s'affiche en tête du choix du cadre (et dans le menu **Plus**). Elle ouvre un écran à part, pensé pour plusieurs intoxiqués à la fois. Une carte « Événement en cours : n patients — reprendre » rappelle un événement ouvert.
+
+- **Saisie rapide** : un identifiant puis Entrée crée le patient, horodaté, dans le lieu d'arrivée ; la **douchette** fonctionne aussi (même règle d'extraction et même pseudonymisation que pour une fiche) ; la **numérotation automatique** crée d'un coup *n* patients `CO-01`, `CO-02`… (préfixe réglable). Un identifiant déjà saisi est refusé et sa ligne surlignée.
+- **Lieux** : un tableau par lieu, avec les patients qui s'y trouvent. Chaque changement de lieu (menu de la ligne, ou déplacement groupé des patients cochés) est **horodaté** ; « historique » donne le parcours d'un patient. Les lieux se paramètrent (ajout, renommage, retrait d'un lieu inutilisé), ainsi que trois rôles : lieu d'arrivée, lieu après une séance, sortie (le patient quitte l'afflux).
+- **Saisie des patients (depuis la 12.5.3)** : chaque patient a une **ligne compacte**, dans l'ordre d'arrivée (stable pendant la saisie) : bordure et statut en couleur, lieu, résumé (HbCO, neuro, installation, scope, contre-indication), séance, et en orange **ce qui reste à compléter** pour qu'il puisse être planifié. Un toucher l'**ouvre** en fiche à **gros boutons colorés**, faits pour le doigt ; toucher le choix actif l'efface. La fiche reste ouverte et l'écran ne bouge pas pendant la saisie (avant la 12.5.3, le tableau défilait de côté et revenait à gauche à chaque saisie sur téléphone). **Patient suivant** ouvre le prochain patient à compléter ; un patient qui vient d'être saisi s'ouvre aussitôt ; toucher un patient dans le tableau des lieux l'ouvre aussi.
+- **Par patient** : HbCO ou SpCO, signes neurologiques, indication d'OHB (indiquée, non indiquée, à discuter), **contre-indication** (à vérifier, absente, présente avec sa nature), installation (assis, allongé, réanimatoire avec IOT), scope, grossesse, table (automatique : A18 si signes neurologiques, A15 sinon ; version IOT pour un réanimatoire), heure de disponibilité (patient encore en transit), statut. « fiche CO » crée une fiche *Intoxication au monoxyde de carbone* préremplie (identifiant, SpCO, indication, contre-indication, IOT, grossesse, table et heure de mise en pression de la 1re séance validée).
+- **Chambres** (paramétrables : nom, lieu, configurations) — valeurs par défaut :
+
+| Chambre | Configuration | Assis | Allongés | Réanimatoire | Scopés max | Mise en place |
+|---|---|---|---|---|---|---|
+| Chambre 1 | 6 assis | 6 | 0 | — | 1 | 0 min |
+| Chambre 1 | 2 allongés non réanimatoires | 0 | 2 | non | 1 | **10 min** |
+| Chambre d'urgence | 3 assis (nominale) | 3 | 0 | — | 1 | 0 min |
+| Chambre d'urgence | 1 allongé, réanimatoire possible | 0 | 1 | oui | 1 | 0 min |
+| Chambre d'urgence | 6 assis | 6 | 0 | — | 1 | 0 min |
+
+  Règles : un patient assis peut occuper une place allongée libre ; un réanimatoire exige une place allongée « réanimatoire » et compte comme scopé ; une séance réunit des patients **de même table** (A15 ou A18) ; la « mise en place » s'ajoute à l'intervalle entre séances (15 min par défaut) quand la chambre change de configuration (la première séance part de la première configuration de la liste).
+- **Planification** : « Proposer le planning » ne retient que les patients dont l'OHB est **indiquée** et la contre-indication **absente**, non sortis, sans séance ouverte. Algorithme glouton : le patient le plus prioritaire (réanimatoire, signes neurologiques, grossesse, HbCO la plus haute, arrivée la plus ancienne) prend la séance qui commence le plus tôt parmi les chambres et configurations qui l'acceptent ; la séance se complète avec les patients de même table qui y tiennent et sont disponibles. Ce n'est **pas** un optimum garanti : relisez, puis **validez**. Une séance validée, en cours ou terminée ne bouge plus ; les propositions se recalculent. **Démarrer** place les patients dans le lieu de la chambre, **terminer** compte la séance et les place dans le lieu « après une séance » ; « nouvelle séance » remet un patient traité en attente. Un patient peut être retiré d'une séance ou ajouté à une séance compatible.
+- **Exports** : CSV (une ligne par patient, avec le parcours des lieux) et sauvegarde JSON de l'événement (réimportable). « Nouvel événement » garde les paramètres et remplace l'événement : exportez d'abord.
+- **Travail à plusieurs (depuis la 12.2.2)** : sans couplage, l'événement reste sur l'appareil (l'en-tête le dit, avec un lien vers le couplage). Avec le **couplage entre appareils** (*Plus › Couplage entre appareils…*), il est **partagé** par tous les appareils du même code, presque en temps réel, chiffré de bout en bout comme les fiches : un poste au tri saisit les arrivées, une tablette au caisson démarre et termine les séances, et chacun voit le même tableau. L'en-tête indique « Partagé · n appareils » (avec leurs noms), « hors ligne » (les modifications partent à la reconnexion) ou « envoi en attente ».
+  - **Fusion champ par champ** : deux opérateurs qui modifient deux champs d'un même patient gardent les deux modifications ; sur un même champ, la plus récente l'emporte.
+  - **Déplacements** : l'historique des lieux est l'**union** des historiques ; deux déplacements simultanés du même patient sont tous deux gardés, et le lieu actuel est le dernier de l'historique.
+  - **Identifiants** : un patient ou une séance créés sur deux appareils ne s'écrasent jamais. Le **même identifiant patient** saisi sur deux appareils donne deux lignes, signalées **« doublon »** : retirez-en une.
+  - **Suppression** d'un patient ou d'une séance : propagée, définitive. **Nouvel événement** sur un appareil : tous les appareils basculent sur le nouvel événement (exportez l'ancien d'abord).
+  - **Planification** : réservée au coordinateur depuis la 12.3.1 (voir ci-dessous).
+  - **Tous les appareils couplés doivent être en 12.2.2 ou plus** : un appareil plus ancien ignore l'afflux (il le compte dans « erreurs » de la fenêtre du couplage) sans rien abîmer.
+
+**À valider** : les capacités par défaut (en particulier le nombre de scopés en configuration « 6 assis » de la chambre d'urgence, et l'absence de place assise en configuration allongée), la règle de la mise en place de 10 min, l'intervalle entre séances, l'ordre de priorité.
+
+## Astreinte et coordinateur de l'afflux (depuis la 12.3.1)
+
+**Le coordinateur est le seul à planifier** les séances de l'afflux : *Proposer le planning*, *valider*, *supprimer* une séance, *ajouter* ou *retirer* un patient d'une séance. *Démarrer* et *terminer* une séance restent ouverts à toute l'équipe (c'est l'exécution au caisson). Sur un autre poste, le bouton est grisé et la raison s'affiche (« Planification réservée au coordinateur : … »).
+
+- **Qui est coordinateur ?** Par défaut, l'**infirmier d'astreinte** du **planning d'astreinte** (créneaux début → fin, avec une personne ; un créneau se répète chaque semaine à l'ajout). Dans la journée, un **rôle autorisé à désigner** (par défaut : médecin référent, infirmier référent) peut **désigner un autre coordinateur**, jusqu'à une heure de fin (par défaut la fin du créneau en cours) et avec un motif ; la désignation l'emporte sur le planning tant qu'elle court, la plus récente l'emporte sur les autres, et *mettre fin* rend la main au planning. L'historique des désignations (qui, par qui, quand, pourquoi) est gardé.
+- **Sans coordinateur en ce moment** (planning vide à cette heure) : un référent peut planifier, en attendant d'en désigner un. **Sans planning d'astreinte du tout** (rien de paramétré) : la planification reste ouverte à tous, comme avant.
+- **« Je suis »** : chaque poste indique la personne qui l'utilise (*Astreinte › Ce poste*). **C'est déclaratif, sans authentification** : une règle d'organisation, pas un contrôle d'accès.
+- **Administration** (code de 4 caractères au moins, créé au premier usage ; seule son empreinte SHA-256 salée est gardée) : les **rôles** (libellé ; « désigne » = peut désigner le coordinateur et modifier le planning ; « coordinateur » = peut l'être) et les **personnes** (nom, rôle, active). Le planning se modifie par un référent ou par l'administrateur.
+- **Le fichier** : `plannings/astreinte.json` dans le **dossier de données**, comme les fiches. Il est relu et fusionné à l'ouverture, au bouton **Actualiser**, toutes les **60 secondes**, et réécrit après chaque modification. Plusieurs postes l'écrivent : chaque élément (rôle, personne, créneau, désignation) porte son heure de modification, une suppression est une marque, et la fusion garde le plus récent de chaque élément, si bien qu'aucune modification faite sur un autre poste n'est écrasée. **Il ne passe pas par Firebase.** Un poste sans dossier de données (iPhone, Firefox) garde sa copie et peut *exporter* ou *importer* (fusionner) le fichier.
+- **Délai** : un changement fait sur un poste arrive sur les autres au plus tard à leur prochaine lecture (une minute), ou tout de suite avec *Actualiser*.
+- Le fichier porte les **noms du personnel** : ne le versionnez pas dans un dépôt public.
+
+## Autre urgence hyperbare (cadre 6, depuis la 12.6.1)
+
+Le cadre **Autre urgence hyperbare** s'ouvre, avec une **interface proposée, à valider**. Ce qui est propre à la plongée est masqué, ainsi que l'examen neurologique détaillé (onglet 4), l'ASIA et le diagnostic de plongée ; les valeurs restent dans la fiche.
+
+| Onglet | Encarts |
+|---|---|
+| 1 · Administratif | identification ; mode d'entrée ; identité complémentaire ; contacts |
+| 2 · Anamnèse et indication | **Terrain du patient** ; **Indication et contexte** : indication, précisions, médecin demandeur, spécialité, service, heure de l'appel, **début des symptômes ou de l'événement** ; puis, selon l'indication, ses éléments propres ; histoire |
+| 3 · Examen clinique général | constantes, examen général détaillé, conscience, **ORL**, **contre-indications à l'OHB** (la même liste que la consultation programmée, sans scanner proposé) |
+| 4 · Examens complémentaires | actes, gaz du sang, biologie, ECG, imagerie |
+| 5 · Conclusion | **Décision d'OHB et délai** (délai début → mise en pression calculé ; OHB indiquée, non indiquée ou à discuter ; séances prévues, rythme, réévaluation), recompression, traitements, orientation |
+
+**Indications proposées** et leurs éléments propres :
+
+| Indication | Éléments propres |
+|---|---|
+| Infection nécrosante des tissus mous | localisation, débridement chirurgical et son heure, antibiothérapie et molécules, choc septique |
+| Écrasement de membre, fracture ouverte grave, syndrome des loges ; ischémie aiguë post-traumatique, lambeau ou réimplantation compromis | mécanisme et membre, classification de Gustilo, chirurgie, aponévrotomie, pouls distaux |
+| Surdité brusque | côté, perte auditive moyenne (dB), acouphènes, vertiges, corticothérapie |
+| Occlusion de l'artère centrale de la rétine | côté, acuité visuelle, avis ophtalmologique |
+| Fumées d'incendie (cyanure associé), brûlure étendue, abcès intracrânien, anémie aiguë sans transfusion possible, lésion radio-induite hémorragique, autre | précisions et histoire |
+
+- **Aucune table n'est cochée d'office** : elle dépend de l'indication et du protocole du service.
+- La liste des indications et leurs éléments sont **des propositions à valider par le service** ; aucun délai seuil n'est affiché (il dépend de l'indication).
+- La synthèse (« Indication et contexte », examen général, contre-indications, « Décision d'oxygénothérapie hyperbare ») et le papier (deux pages, titrées « URGENCE HYPERBARE ») suivent. De nouvelles colonnes s'ajoutent au CSV (`urg_*`).
+
+## Embolie gazeuse (cadre 5, depuis la 12.5.1)
+
+Le cadre **Embolie gazeuse** s'ouvre, avec une **interface proposée, à valider**. Ce qui est propre à la plongée est masqué (plongée, facteurs, anamnèse de plongée, ORL, vestibulaire, lésions cutanées, miction, sensibilités, ASIA, scores, diagnostic de plongée ; les valeurs restent dans la fiche).
+
+| Onglet | Encarts |
+|---|---|
+| 1 · Administratif | identification ; mode d'entrée et prise en charge initiale ; identité complémentaire ; contacts |
+| 2 · Anamnèse et circonstances | **Terrain du patient** ; **Circonstances de l'embolie** : origine (iatrogène, plongée par surpression pulmonaire, traumatique, autre), geste en cause (cathéter veineux central, hémodialyse ou circuit extracorporel, chirurgie cardiaque, neurochirurgie en position assise, endoscopie digestive, biopsie pulmonaire, cathétérisme artériel, autre chirurgie, obstétrique, ventilation mécanique, autre) et précisions, service, **date et heure de l'événement**, type (artérielle, veineuse, paradoxale, indéterminée), position, shunt droite-gauche connu ; **Symptômes et prise en charge avant recompression** : symptômes initiaux (quinze cases), Glasgow initial, intubation, histoire, oxygène et son heure, aspiration d'air par le cathéter, air visible à l'imagerie, ischémie ou œdème à l'imagerie, évolution |
+| 3 · Examen clinique général | constantes, examen général détaillé, conscience, fonctions supérieures, signes fonctionnels |
+| 4 · Examen neurologique | réflexes, force, coordination et marche, conclusion (sans sensibilités ni ASIA) |
+| 5 · Examens complémentaires | actes, gaz du sang, biologie, ECG (signes d'ischémie), imagerie |
+| 6 · Conclusion | **Délai jusqu'à la recompression**, recompression, traitements, orientation |
+
+- **Délai événement → mise en pression** : calculé d'après la date et l'heure de l'événement et l'heure de mise en pression ; tant que la mise en pression n'est pas saisie, l'encart dit depuis combien de temps l'événement a eu lieu. En rouge au-delà de **6 heures** : chez 36 patients traités par OHB pour une embolie gazeuse cérébrale iatrogène, une recompression dans les 6 heures était associée à une évolution favorable à 24 heures (OR 9,1), et une ischémie ou un œdème à l'imagerie avant la recompression à une évolution moins favorable (Tekle et al., *Neurocrit Care* 2013, doi:10.1007/s12028-012-9683-3).
+- **Table** : la **B18** est proposée d'office, comme pour l'accident de plongée. **À valider par le service** (aucune règle de table propre à l'embolie gazeuse n'a été donnée).
+- La synthèse (« Le patient », « Circonstances de l'embolie », « Histoire des symptômes », examen neurologique puis cardio-respiratoire, « Délai jusqu'à la recompression ») et le papier (trois pages, titrées « EMBOLIE GAZEUSE ») suivent. De nouvelles colonnes s'ajoutent au CSV (`emb_*`).
+
+## Score ASIA dans les comptes rendus (depuis la 12.8.3)
+
+L'encart **Scores dans la synthèse** (onglet Examen neurologique), qui porte déjà les cases du score MEDSUBHYP et du score vestibulaire, porte une troisième case : **Score ASIA — ne pas le mentionner dans le compte rendu**.
+
+- **Cochée d'office** quand le diagnostic retenu (celui de la fiche, à défaut le plus récent du dossier) **n'est pas un accident de désaturation médullaire** ; **décochée d'office** quand il l'est. Sans diagnostic, ou pour un accident de désaturation dont le type n'est pas précisé, elle n'est pas touchée.
+- **Modifiable** : le choix de l'utilisateur est gardé tant que le diagnostic reste dans la même catégorie (médullaire ou non) ; si le diagnostic change de catégorie, la règle reprend la main.
+- Cochée, elle retire le **score ASIA** et la ligne « atteinte médullaire : niveau neurologique, AIS » de la **synthèse**, du **compte rendu d'hospitalisation** et du **texte court** (avis spécialisé). La grille ASIA reste calculée dans la fiche, sur ses pages d'examen imprimées et dans le fichier de données.
+- Nouvelle colonne du CSV : `sc_masquer_asia`.
+
+## ECG et examen général détaillés, tous cadres (depuis la 12.4.2)
+
+- **ECG** : dès que « ECG » est coché **OUI** (onglet Examens complémentaires), quel que soit le cadre (accident de plongée, OPI, mixte, CO, hyperbarie chronique), l'encart **Signes d'ischémie et d'atteinte myocardique** s'affiche **juste sous la fréquence cardiaque et le QTc** : rythme (sinusal, tachycardie sinusale, fibrillation ou flutter atrial, autre), trouble de la repolarisation ou signe ischémique (sus-décalage du ST, sous-décalage du ST, ondes T négatives, ondes Q, territoire), trouble de la conduction (BAV, BBD, BBG), extrasystoles ventriculaires ; le QTc est jugé allongé à partir de 450 ms chez l'homme et 460 ms chez la femme (seuils usuels). Un ECG anormal s'affiche en rouge. Le **compte rendu** de l'ECG se rédige d'après ces items (modifiable) ; dans la synthèse, **seuls les signes anormaux sont en gras** (tout le compte rendu s'il a été réécrit à la main). *Corrige la 12.1.2 : dans l'intoxication au CO, cocher l'ECG n'affichait pas ces signes (l'encart, rangé à part, n'était pas rafraîchi).*
+- **Examen clinique général** : une anomalie **cardio-vasculaire**, **respiratoire**, **abdominale** ou **locomotrice** cochée **OUI** ouvre, juste en dessous, la **liste de ses signes à cocher** (tachycardie, souffle, signes d'insuffisance cardiaque, marbrures… ; polypnée, crépitants, sibilants, murmure vésiculaire diminué… ; douleur, défense, contracture… ; articulation atteinte, œdème, impotence…), puis le champ « Préciser ». La synthèse écrit les signes cochés **en gras**, appareil par appareil ; le papier les porte sur la ligne de l'anomalie. Dans l'intoxication au CO, le cardio-vasculaire reste l'encart détaillé propre au CO.
+- Fichier de données : les colonnes `ex_cv_l`, `ex_pneumo_l`, `ex_abdo_l`, `ex_loco_l` (une par case, plus la liste) s'ajoutent en fin de formulaire.
+
+## Consultation d'hyperbarie chronique (cadre 7, depuis la 12.4.1)
+
+Le cadre **Consultation d'hyperbarie chronique (hors urgence)** s'ouvre, avec une **interface proposée, à valider**. Ce qui est propre à la plongée et à l'urgence est masqué (mode d'entrée, plongée, examen neurologique, ASIA, recompression, diagnostic de plongée ; les valeurs restent dans la fiche).
+
+| Onglet | Encarts |
+|---|---|
+| 1 · Administratif | identification ; **coordonnées** (adresse, téléphone, **e-mail** : il sert aux courriels de rendez-vous) ; contacts, médecin traitant |
+| 2 · Anamnèse | **Terrain du patient** (antécédents, habitudes de vie dont le tabac en paquets-années calculés, traitements, allergies) ; **Indication et adressage** : indication proposée (liste, ou autre), médecin adresseur, **spécialité**, établissement, contact, date du courrier, **courrier joint** (photo prise à l'appareil ou image scannée, rangée dans les pièces jointes sous le titre « Courrier d'adressage » ; un PDF n'est pas accepté), histoire de la maladie |
+| 3 · Examen clinique général | constantes, **examen général**, **ORL** (otoscopie, Valsalva, Weber, Rinne), **Contre-indications à l'OHB** |
+| 5 · Examens complémentaires | biologie, imagerie, dont le **scanner thoracique** |
+| 6 · Conclusion | **Conclusion et prescription d'OHB**, traitements, orientation, pièces jointes |
+
+- **Contre-indications** : liste à cocher (pneumothorax non drainé, BPCO, emphysème ou bulles, asthme non contrôlé, épilepsie non contrôlée, claustrophobie, infection ORL ou dysperméabilité tubaire, fièvre, insuffisance cardiaque décompensée, chimiothérapie, disulfirame, dispositif implanté non validé, chirurgie récente thoracique ou de l'oreille, grossesse, autre). **Liste proposée, à valider par le service.**
+- **Scanner thoracique sans injection suggéré** (règle du service) en cas d'**antécédent pulmonaire** (pneumothorax, asthme, ou contre-indication pulmonaire cochée), de **tabagisme actif ou sevré** (avec les PA), ou d'**âge supérieur à 50 ans** ; un bouton le passe en « Demandé, en attente » (il rejoint alors les examens en attente de résultat).
+- **Conclusion** : indication retenue (oui, non, à discuter) et son libellé ; contre-indication (absente ; relative, levée ou acceptée ; présente : OHB récusée) ; **prescription** : table (**A15** proposée), pauses à l'air, **prémédication** (DCI, dose et voie, moment de la prise), **protocole du service** (paramétrable : voir le planning des tables), fréquence, nombre de séances et réévaluation proposés d'après le protocole (modifiables), date de la **première séance**, créneau souhaité, **rendez-vous** de consultation. Les boutons *Planifier la cure* et *Rendez-vous du patient* relient la fiche au planning des tables.
+- La synthèse, le papier (deux pages propres, puis les pièces jointes, dont le courrier) et le fichier de données suivent. De nouvelles colonnes s'ajoutent au CSV (`chr_*`).
+
+### Compte rendu de consultation (depuis la 12.5.2)
+
+La consultation initiale d'hyperbarie chronique produit un **compte rendu de consultation**, distinct de la synthèse, qui porte **au moins** :
+
+| Élément | D'où il vient |
+|---|---|
+| Patient (civilité, nom, naissance, âge, dossier) | Identification |
+| **Médecin adresseur** (nom, spécialité, établissement, date du courrier) | Indication et adressage |
+| **Raison de l'orientation** (indication proposée, précisions, histoire) | Indication et adressage |
+| Antécédents, traitements, allergies, habitudes de vie (tabac en PA) | Terrain du patient |
+| **Examen clinique** (constantes, examen général détaillé, ORL) | Examen clinique général |
+| Contre-indications, scanner thoracique | Contre-indications à l'OHB |
+| **Indication retenue ou non**, contre-indication | Conclusion et prescription |
+| **Protocole prescrit** (table, pauses, prémédication, fréquence, séances, réévaluation) | Conclusion et prescription |
+| **Information du patient et sa décision** (accepte, souhaite réfléchir, refuse), avec les éléments expliqués | **Information du patient et compte rendu** (nouvel encart, onglet Conclusion) |
+| **Date de début du traitement**, rendez-vous de consultation | Conclusion et prescription |
+| Signature (examinateur) et copie au médecin traitant | Identification, contacts |
+
+- L'encart **Information du patient et compte rendu** dit ce qui manque (« Compte rendu incomplet : … ») tant qu'un élément obligatoire n'est pas renseigné ; il ouvre le compte rendu (*voir*) et le **copie** en texte enrichi (gras et titres conservés, comme la synthèse).
+- Le compte rendu est la **première page du document imprimé** (bouton PDF) de la consultation initiale ; les pages de saisie détaillées suivent.
+- *Planifier la cure* demande confirmation si la décision du patient n'est pas « accepte le traitement ».
+- Les phrases à cliquer des éléments expliqués (bénéfice et absence de garantie, déroulement, risques, possibilité d'interrompre, document remis) sont des **propositions à adapter au document d'information du service**.
+
+## Consultation hors indications reconnues, off-label (cadre 8, depuis la 12.7.1)
+
+Le cadre **Consultation spécialisée hors indications reconnues (off-label)** s'ouvre, avec une **interface proposée, à valider**. C'est la **consultation d'hyperbarie chronique** (adressage et courrier, terrain, examen général et ORL, contre-indications et scanner suggéré, conclusion et prescription, information et décision du patient, compte rendu, planification de la cure), avec deux encarts en plus :
+
+- **Justification de l'indication (hors indications reconnues)** (onglet Anamnèse, après l'adressage) : pathologie ou indication demandée ; statut (hors des indications reconnues, indication reconnue en situation particulière, protocole de recherche) ; rationnel ; meilleur niveau de preuve disponible (essais randomisés, études observationnelles, séries de cas, avis d'experts, aucune donnée) ; références ; échec ou contre-indication des traitements conventionnels et traitements déjà essayés.
+- **Avis collégial, consentement et évaluation** (onglet Conclusion) : avis collégial (favorable, défavorable, à demander ; date, participants) ; information spécifique (caractère hors recommandations, bénéfice non démontré, alternatives, arrêt possible à tout moment) ; consentement écrit ; prise en charge financière (habituelle, dérogatoire ou à la charge du patient, à préciser) ; critères d'évaluation ; critères d'arrêt.
+
+Le **compte rendu de consultation** (titré « … hors indications reconnues (off-label) ») ajoute la justification après la raison de l'orientation, et l'avis collégial, l'information spécifique, le consentement, la prise en charge et les critères d'évaluation et d'arrêt à la conclusion ; l'encart signale en plus, s'ils manquent : justification, avis collégial, information sur le caractère hors recommandations, consentement écrit, critères d'évaluation. *Planifier la cure* demande confirmation sans avis collégial favorable ou sans consentement écrit. De nouvelles colonnes s'ajoutent au CSV (`off_*`).
+
+*Terme* : jusqu'à la 12.8.1, le cadre s'appelait « hors AMM » ; il s'appelle depuis la 12.8.2 « hors indications reconnues (off-label) », plus juste pour l'OHB, dont les indications reconnues sont celles de la liste de l'ECHM.
+
+## Consultation d'expertise (cadre 9, depuis la 12.8.1)
+
+Le cadre **Consultation d'expertise (professionnelle ou de loisir)** s'ouvre, avec une **interface proposée, à valider**, pensée pour l'**avis d'aptitude** à la plongée ou à une activité en milieu hyperbare.
+
+| Onglet | Encarts |
+|---|---|
+| 1 · Administratif | identification ; identité complémentaire ; contacts |
+| 2 · Plongeur et motif | **Le plongeur** (niveaux, organisme, expérience, certificat, antécédents de plongée, terrain, tabac en PA, traitements, allergies) ; **Motif de l'expertise** : activité (plongée de loisir, encadrement, plongée professionnelle, travail en air comprimé, plongée militaire ou de sécurité, personnel de caisson, apnée, autre) et précisions (classe, mention, employeur) ; motif (aptitude initiale, reprise après accident, avis après pathologie ou traitement, recherche de shunt, demande du médecin du travail, expertise médico-légale ou assurance, autre) ; demandeur ; accident ou pathologie antérieure (type d'accident, date, traitement, séquelles, facteur favorisant) ; histoire |
+| 3 · Examen clinique général | constantes, examen général détaillé, conscience, fonctions supérieures, **ORL**, **vestibulaire**, signes fonctionnels |
+| 4 · Examen neurologique | réflexes, force, coordination, conclusion (sans sensibilités ni ASIA) |
+| 5 · Examens complémentaires | biologie, ECG, épreuve d'effort, échographie cardiaque (shunt), imagerie |
+| 6 · Conclusion | **Avis d'expertise** : apte, apte avec restrictions, inapte temporaire (durée), inapte définitif, avis différé (examens demandés) ; restrictions (profondeur maximale, plongée sans palier obligatoire, pas de plongée successive, Nitrox avec tables à l'air, remontée lente, pas d'effort, pas d'altitude dans les 24 heures, plongée encadrée, pas d'apnée, autre) ; réévaluation ; **motivation** ; destinataire |
+
+- **Compte rendu de consultation d'expertise** : patient, motif, pratique de la plongée, antécédents, examen clinique, examens complémentaires, **avis** (en gras, avec les restrictions), réévaluation, motivation, signature et destinataire. L'encart signale ce qui manque (motif, activité, examen clinique, avis, motivation d'un avis qui n'est pas « apte ») ; le compte rendu se voit, se copie et forme la première page du document imprimé.
+- **Ce n'est pas un certificat d'aptitude réglementaire** (fédéral ou de médecine du travail) : ceux-ci gardent leurs modèles officiels.
+- Les listes (activités, motifs, restrictions) sont des **propositions à valider** ; aucune règle d'aptitude n'est appliquée automatiquement : l'avis reste celui du médecin. De nouvelles colonnes s'ajoutent au CSV (`exp_*`).
+
+## Planning des tables — fonctionnement normal (depuis la 12.4.1)
+
+*Organisation du service › Planning des tables* (et *Plus › Planning des tables*) : la semaine des séances de recompression **hors afflux massif**, tenue par les infirmiers.
+
+- **Grille de la semaine** : horaires de table **7 h 45, 10 h, 12 h 45 et 15 h** par défaut, jours d'ouverture (du lundi au vendredi par défaut), une case par chambre avec ses places (Chambre 1 : 6 ; chambre d'urgence : 3). Navigation de semaine en semaine.
+- **Planifier une cure** (depuis la consultation, ou depuis la liste des cures pour une prescription retenue) : les jours du protocole ouverts dans le service, le créneau souhaité (pour deux séances par jour, le créneau souhaité puis celui de l'après-midi), une chambre qui a de la place, jamais deux séances du même patient au même créneau. Les séances sont numérotées (3/14…).
+- **Protocoles du service** (paramétrés par l'administrateur) : par défaut, *Standard* (1 séance par jour, 5 jours sur 7, 20 séances, réévaluation à 10) et *Surdité brusque* (2 par jour pendant 2 jours, puis 1 par jour pendant 10 jours : 14 séances). **Le nombre de séances et la réévaluation par défaut sont des exemples, à remplacer par ceux du service ; la surdité brusque suit aussi les jours d'ouverture (une fin de semaine interrompt la cure : ouvrez le samedi et le dimanche si le service le fait).**
+- **Sur une séance** : *valider la table réalisée* (rôle qui valide : la séance passe « réalisée » et une **fiche « séance de recompression »** du dossier se crée, datée, avec la table et l'heure, au nom de la personne qui valide) ; *absent* ; *déplacer* ; *retirer* ; *courriel des rendez-vous* ; *imprimer les rendez-vous*.
+- **Annuler une table** (un créneau d'une chambre) ou **toute une journée** : motif (raison technique, urgence en cours, afflux massif, personnel indisponible, autre) et précision ; les séances passent « annulées » et le **courriel d'annulation** s'ouvre, les patients en copie cachée. Une cure amputée d'une séance annulée propose **compléter**, après sa dernière séance.
+- **Courriels** : ils s'ouvrent dans la **messagerie du poste** (lien `mailto`), prêts à partir ; **ADP n'envoie rien lui-même** (il n'a pas de serveur). Modèles paramétrables (objet, texte, nom du service, téléphone, signature) ; réglages : ouvrir le courriel de confirmation dès qu'une cure est planifiée, proposer le courriel d'annulation à chaque table annulée.
+- **Rendez-vous d'un patient** : une page à imprimer (séances, état, rendez-vous de consultation).
+- **Rangement** : `plannings/tables.json` dans le dossier de données, comme le planning d'astreinte (relu à l'ouverture, au bouton Actualiser et toutes les minutes, fusionné élément par élément, sans Firebase). Le fichier porte des **noms et des adresses e-mail de patients**.
+
+## Rôles et droits (depuis la 12.4.1)
+
+Les rôles de *Astreinte › Administration* portent cinq droits : **examine** (examiner un patient), **valide** (valider une table réalisée), **gère** (tenir le planning des tables), **désigne** (désigner le coordinateur de l'afflux, modifier le planning d'astreinte), **coordinateur** (pouvoir l'être). Par défaut : médecin référent (examine, valide, gère, désigne) ; médecin (examine, valide) ; infirmier référent (valide, gère, désigne, coordinateur) ; infirmier (valide, gère, coordinateur).
+
+- **Un rôle qui n'examine pas** (infirmier) voit les consultations **en lecture seule** : seule l'identification reste modifiable, pour passer la fiche en « séance de recompression », qu'il peut coter, comme il peut valider une table depuis le planning.
+- **Sans rôles ni personnes paramétrés**, rien n'est restreint (comme avant). Un poste qui n'a pas dit « Je suis » peut examiner, mais ne gère ni ne valide les tables.
+- **« Je suis » reste déclaratif, sans authentification** : c'est une règle d'organisation, pas un contrôle d'accès.
+
 ## Les six onglets de saisie
 
 La fiche est découpée en six onglets, dans l'ordre réel de la consultation. Les onglets en haut mènent
@@ -648,7 +934,7 @@ la recompression, les traitements, l'évolution, le diagnostic et l'orientation 
 2. **Actes**, en tête de l'onglet « Examens complémentaires », dans cet ordre : voie veineuse périphérique, **bilan biologique** (bilan accident de
    plongée et bilan œdème pulmonaire d'immersion cochés d'office sur une consultation initiale), puis
    **sondage vésical** (à demeure, évacuateur, ou non) avec le **volume initial évacué**.
-3. **Examens complémentaires** : chaque examen réalisé (OUI) ouvre son **résultat**. ECG ; radiographie
+3. **Examens complémentaires** : chaque examen réalisé (OUI) ouvre son **résultat** ; depuis la 12.1.1, un examen dont le résultat n'est pas encore connu se coche **« Demandé, en attente »** (voir *Les examens en attente de résultat*). ECG ; radiographie
    thoracique ; scanner thoracique (le plus fréquent) ou cérébral ; IRM cérébrale (la plus fréquente en
    consultation initiale) ou médullaire ; échographie cardiaque ; épreuve d'effort ; MAPA ; doppler transcrânien ;
    échographie pleuro-pulmonaire ; autres examens ; examens demandés.
@@ -660,8 +946,8 @@ la recompression, les traitements, l'évolution, le diagnostic et l'orientation 
      ms. »), modifiable, et repris dans la synthèse. Il n'est rédigé qu'une fois la fréquence ou le QTc
      saisi.
    - **Doppler transcrânien** : le résultat se note pour trois conditions, **sans sensibilisation**,
-     **après sensibilisation allongée** et **pendant un test de Flack** : absence de shunt D-G, shunt
-     de bas grade, shunt de haut grade.
+     **après sensibilisation allongée** et **après sensibilisation en expiration forcée** (10 s à 40 cmH₂O ; ce n'est pas le test de Flack, qui dure 40 s : l'ancien libellé est retiré depuis la 11.1.1) :
+     absence de shunt D-G, shunt de bas grade, shunt de haut grade.
    - **Échographie pleuro-pulmonaire** : cocher OUI ouvre l'encart du même nom, plus bas.
    - **IRM médullaire** : OUI ouvre le **résultat** (texte libre) puis, depuis la 9.4.1, trois réponses : **facteur compressif** (OUI / NON), son **type** (texte libre, avec des phrases à cliquer : hernie discale,
      protrusion discale, canal rachidien étroit, ostéophytes, hématome épidural ; il ne se demande que si le facteur compressif est OUI) et **concordance radio-clinique** (OUI / NON). Répondre NON à l'IRM, ou NON au facteur
@@ -669,6 +955,8 @@ la recompression, les traitements, l'évolution, le diagnostic et l'orientation 
      compte rendu et le papier les reprennent, et la ligne Excel ADP les met dans les colonnes CE, CF et CG.
    - **Épreuve d'effort** et **MAPA** (depuis la 9.4.1, juste après l'échographie cardiaque) : OUI ouvre le **résultat**, *Normale* ou *Anormale*, et un **commentaire** libre. Les deux vont dans la synthèse
      (« Épreuve d'effort : anormale ; positive à 150 W. », « MAPA : normale. »), le compte rendu, le papier et la ligne Excel ADP (colonnes CI et CJ). « Réalisée » seul est écrit quand aucun résultat n'est coté.
+   - **Examens en attente de résultat** (depuis la 12.1.1) : les treize examens (ECG, radiographie et scanner thoracique, scanner et IRM cérébrale, IRM médullaire, échographie cardiaque, épreuve d'effort, MAPA, Doppler transcrânien, échographie pleuro-pulmonaire, biopsie cutanée, capillaroscopie) ont **trois
+     réponses** : *OUI*, *NON*, *Demandé, en attente* (en orange ; code `2` dans le fichier de données). Voir *Les examens en attente de résultat*.
 4. **Échographie pleuro-pulmonaire** : douze champs par poumon, soit 24, sur deux thorax dessinés (face
    antérieure, patient vu de face ; face postérieure, patient vu de dos). Chaque poumon porte deux
    rangées (supérieure, inférieure) de trois champs, de l'extérieur vers la ligne médiane :
@@ -698,6 +986,16 @@ la recompression, les traitements, l'évolution, le diagnostic et l'orientation 
 La **conclusion de l'examen clinique** (examen neurologique normal, anormal ou à recontrôler) ferme
 l'onglet « Examen neurologique ».
 
+### Les examens en attente de résultat (depuis la 12.1.1)
+
+Un examen **demandé dont le résultat n'est pas encore connu** se coche **« Demandé, en attente »**, au lieu de OUI ou NON ; on saisit son résultat sur une **consultation ultérieure** (en cochant OUI sur la fiche où il est réalisé, ou en cliquant **saisir le résultat** dans l'encart de la première page).
+
+- **L'encart « Examens en attente de résultat »** (check-list) s'affiche **tout en haut du premier onglet, uniquement s'il reste au moins un résultat à saisir** : sur une consultation de suivi ou de sortie ou sur une initiale d'un dossier qui en porte, avec une **case** par examen, la date de la demande, et deux boutons par ligne : **saisir le résultat**
+  (ouvre l'onglet des examens complémentaires, l'examen est coché OUI et son résultat ouvert) et **annuler la demande** (l'examen passe à NON sur la fiche ouverte). Il disparaît dès qu'il ne reste rien en attente. Les cases ne servent qu'à pointer ; elles n'enregistrent rien.
+- **Une demande est en attente tant qu'aucune fiche postérieure ne porte l'examen réalisé (OUI) ou annulé (NON)** ; la chaîne se lit de fiche en fiche (un examen redemandé repart d'une nouvelle date). Un examen simplement réalisé (OUI) n'apparaît jamais dans la liste.
+- **Dans la synthèse, le compte rendu, le texte court et le papier** : « IRM cérébrale demandée, résultat en attente. » (accord au féminin) ; ce n'est pas une anomalie (pas de gras). Dans le texte court, ces phrases ont la priorité 62. Le compte rendu d'hospitalisation de sortie met les examens encore en attente dans **« Examens à réaliser secondairement »**.
+- **L'encart n'est jamais imprimé** (c'est une aide de saisie). Le code `2` est dans le dictionnaire (« 2 = Demandé, en attente ») ; aucune colonne ne s'ajoute.
+
 ### Consultation de suivi ou de sortie
 
 Seuls l'anamnèse, l'examen général et l'examen neurologique sont proposés **en grisé** depuis l'examen
@@ -724,7 +1022,7 @@ secondairement** d'après le ou les diagnostics retenus (voir *La sortie*).
 
 ## Examens complémentaires : la biologie
 
-L'onglet « Examens complémentaires » commence par les **Actes**, puis par deux encarts de biologie, **Gaz du sang veineux** puis **Biologie**, avant
+L'onglet « Examens complémentaires » commence par les **Actes**, puis par trois encarts de biologie, **Gaz du sang veineux**, **Gaz du sang artériel** (depuis la 12.1.1) puis **Biologie**, avant
 l'ECG, l'imagerie et les autres examens. Chaque encart est **horodaté** : la date et l'heure du prélèvement sont celles de la
 fiche dès qu'une valeur est saisie, et restent modifiables (un bilan rendu le lendemain se date du lendemain).
 
@@ -743,8 +1041,11 @@ L'**hémoglobine et l'hématocrite du bilan** sont reprises du gaz du sang **du 
 vous-même (même mécanique que l'heure de fin de table : proposées, puis modifiables) ; si la date du bilan diffère de celle du
 gaz du sang, rien n'est repris et la valeur reprise est retirée.
 
+Le **gaz du sang artériel** (12.1.1) saisit la **FiO₂**, le **pH**, la **PaO₂**, la **PaCO₂**, les **HCO₃⁻**, la **SaO₂**, les **lactates** artériels, la **carboxyhémoglobine (HbCO)** et la **méthémoglobine (MetHb)** ; la **HbCO** et la **MetHb** s'ajoutent aussi au gaz du sang veineux. Les valeurs normales sont
+celles du laboratoire, **homme et femme** quand elles diffèrent (PaCO₂ : femme 32 - 45, homme 35 - 48 mmHg) ; la FiO₂ n'a pas de valeur normale. Voir le tableau plus bas.
+
 Ces champs ne comptent pas dans la complétude de l'onglet (aucune valeur n'est attendue) et ne sont **jamais proposés en grisé**
-depuis l'examen précédent : le prélèvement d'hier n'est pas celui d'aujourd'hui. Ils figurent dans le CSV (32 colonnes :
+depuis l'examen précédent : le prélèvement d'hier n'est pas celui d'aujourd'hui. Ils figurent dans le CSV (45 colonnes depuis la 12.1.1 : les 32 suivantes, plus `gds_hbco`, `gds_methb` et les onze colonnes artérielles `gaa_date`, `gaa_h`, `gaa_fio2`, `gaa_ph`, `gaa_po2`, `gaa_pco2`, `gaa_hco3`, `gaa_sao2`, `gaa_lac`, `gaa_hbco`, `gaa_methb` ; les 32 :
 `gds_date`, `gds_h`, `gds_ph`, `gds_po2`, `gds_pco2`, `gds_hco3`, `gds_hb`, `gds_ht`, `gds_lac`, puis `lab_date`, `lab_h`,
 `lab_leuco`, `lab_hb`, `lab_ht`, `lab_plq`, `lab_pnn`, `lab_fib`, `lab_dd`, `lab_prot`, `lab_gly`, `lab_creat`, `lab_dfg`, `lab_tg`, `lab_chol`,
 `lab_hdl`, `lab_ldl`, `lab_ck`, `lab_crp`, `lab_alb`, `lab_myo`, `lab_tropo`, `lab_ntbnp`), en nombres à point décimal ; une valeur saisie avec « < » ou « > »
@@ -757,6 +1058,15 @@ le porte. Votre feuille donne les VN de la **femme** ; vos annotations donnent c
 
 | Encart | Paramètre | Unité | VN femme (feuille) | VN homme (annotation) |
 |---|---|---|---|---|
+| Gaz du sang artériel (12.1.1) | pH artériel | | 7,35 - 7,45 | identique |
+| | PaO₂ | mmHg | 80 - 100 | identique |
+| | **PaCO₂** | mmHg | **32 - 45** | **35 - 48** |
+| | HCO₃⁻ | mmol/L | 22 - 26 | identique |
+| | SaO₂ | % | 95 - 100 | identique |
+| | lactates artériels | mmol/L | 0,5 - 1,6 | identique |
+| | HbCO (carboxyhémoglobine) | % | 0 - 2 (non-fumeur ; jusqu'à 10 % chez le gros fumeur) | identique |
+| | MetHb (méthémoglobine) | % | 0 - 1,5 | identique |
+| Gaz du sang veineux | HbCO, MetHb (12.1.1) | % | comme les artérielles | identique |
 | Gaz du sang veineux | pH veineux | | 7,33 - 7,38 | identique |
 | | pO₂ veineux | mmHg | 33 - 37 | identique |
 | | pCO₂ veineux | mmHg | 40 - 50 | identique |
@@ -883,7 +1193,7 @@ Le score se cote **à l'arrivée, à 12 heures et à 24 heures**. Le moment est 
 délai accident → examen, vous le corrigez d'un clic. **Au-delà de 24 heures le score n'a plus
 d'intérêt pronostique : il n'est pas renseigné**, et l'encart le dit.
 
-Le seuil de gravité est 6. Le score et le seuil viennent du travail du service publié dans
+Le seuil de gravité est **8** (6 jusqu'à la 11.1.1 : il a été relevé dans la 12.1.1). Le score et le seuil viennent du travail du service publié dans
 *Emergency Medicine Journal* (André *et al.*, 2022, DOI 10.1136/emermed-2021-211227).
 
 > **Un point à confirmer.** Le poids de la modalité « parésies » de l'item moteur ne figure pas
@@ -927,7 +1237,7 @@ retiré : la grille s'écrit dans la constante `VEST`, en tête du script de `in
 
 Elle reste visible sous la fiche, quelle que soit la page, et s'imprime en page 6 du PDF. Elle suit le plan d'une
 observation d'entrée, en **paragraphes distincts dont le titre est en gras et souligné** : *Le plongeur*,
-*La plongée*, *Histoire des symptômes*, *Prise en charge initiale*, *Antécédents et terrain*, *Constantes*,
+*La plongée* (pour une intoxication au CO : *Le patient*, *Circonstances de l'intoxication*, voir *L'intoxication au monoxyde de carbone*), *Histoire des symptômes*, *Prise en charge initiale*, *Antécédents et terrain*, *Constantes*,
 *À l'examen général, on retrouve*, *À l'examen neurologique, on retrouve*, *Au total*, *Examens paracliniques*,
 *Diagnostic retenu*, *Conduite à tenir*. Chaque phrase vient d'un champ renseigné ; une négation (« absence
 de… ») n'est écrite que si l'item a été examiné. Le bouton **copier le texte intégral** (dans l'en-tête de la synthèse ; il s'appelait « copier le texte » avant la 10.1.1) met le texte dans le presse-papiers **en
@@ -945,6 +1255,39 @@ libre est tenu pour normal s'il commence par « normal », « sans anomalie », 
 « négatif » ou « bilan sans particularité » ; sinon il est en gras) ; un Doppler transcrânien avec shunt ; une
 échographie pleuro-pulmonaire qui n'est pas A partout ; un score ASIA dont l'AIS n'est pas E ; une complication
 thérapeutique ; la conclusion « examen neurologique anormal » ou « à recontrôler ».
+
+### L'examen qui ressort (depuis la 11.1.1)
+
+La synthèse dit **en premier, et en détail, l'examen qui compte pour le diagnostic retenu** ; les autres examens restent condensés (un syndrome par ligne, puis « En revanche, »). Le diagnostic est celui de la fiche
+ou, à défaut, le plus récent du dossier.
+
+| Diagnostic retenu | L'examen qui ressort |
+|---|---|
+| Accident de désaturation **neurologique** (médullaire, cérébral) ou **mixte** (un type neurologique parmi d'autres), ou de type non précisé | l'**examen neurologique** |
+| **Œdème pulmonaire d'immersion** | l'**examen cardio-respiratoire** (nouveau paragraphe « À l'examen cardio-respiratoire, on retrouve », le cardio-vasculaire et le respiratoire en sortent de l'examen général) |
+| Accident de désaturation d'un autre type (vestibulaire, cutané, ostéo-articulaire, pulmonaire), barotraumatisme, accident biochimique (hyperoxie, hypercapnie, narcose), noyade | l'**examen général** |
+| Accident biochimique **— intoxication au monoxyde de carbone** (12.1.1) | l'**examen neurologique** puis l'**examen cardio-respiratoire** |
+| Accident de désaturation neurologique **et** OPI | les deux : le neurologique puis le cardio-respiratoire (l'inverse si l'OPI est le diagnostic principal) |
+| **Aucun diagnostic** encore | le cadre de la consultation (OPI : cardio-respiratoire ; mixte et intoxication au CO : neurologique puis cardio-respiratoire), puis ce qui est anormal (le neurologique d'abord, le général ensuite) ; rien d'anormal : l'ancien plan, examen général puis neurologique |
+
+L'examen qui ressort s'écrit **domaine par domaine**, une ligne par domaine : ce qui est anormal en gras, ce qui est normal dit en positif (« force musculaire normale », « sensibilité normale aux trois modes »). Un
+domaine non examiné n'est pas écrit. Exemple, accident de désaturation médullaire :
+
+```
+À l'examen neurologique, on retrouve
+Conscience et signes cérébraux : pas de signe cérébral, GCS 15.
+Motricité : déficit moteur de type monoparésie du membre inférieur droit : L2 (flexion de hanche) droit coté 3/5.
+Sensibilités : sensibilité normale aux trois modes (tact léger, piqûre et pallesthésie).
+Réflexes et signes pyramidaux : syndrome pyramidal droit : signe de Hoffmann positif à droite.
+Coordination, équilibre et marche : coordination normale, équilibre et marche normaux.
+Sphincters : pas de miction depuis l'accident.
+Atteinte médullaire : niveau neurologique L2, AIS D.
+À l'examen général, on retrouve
+examen cardio-vasculaire, respiratoire, abdominal et locomoteur sans anomalie, examen ORL normal, …
+```
+
+Le **compte rendu d'hospitalisation** (examen d'admission, examen de sortie) et le **texte court** suivent le même ordre ; dans le texte court, l'examen qui ressort garde la priorité la plus haute quand il faut retirer des phrases.
+Le paragraphe « Au total » et la ligne Excel ADP ne changent pas.
 
 ### L'examen est dit en syndromes
 
@@ -1615,7 +1958,7 @@ Chaque cotation a son propre motif, visible à l'écran comme sur le PDF imprim�
 | Schéma | Cotations |
 |---|---|
 | Signes subjectifs | fourmillements, picotements, peau cartonnée, brûlures, décharges électriques, engourdissement |
-| Lésions cutanées | marbrures (cutis marmorata), érythème, œdème localisé, prurit, emphysème sous-cutané, purpura |
+| Lésions cutanées | marbrures (livedo réticulé ou ramifié), érythème, œdème localisé, prurit, papules et plaques, emphysème sous-cutané |
 
 Le schéma des **signes subjectifs** suit la question « Signes subjectifs » de l'examen général : répondre **NON** retire tout de suite l'encart
 « Signes subjectifs — localisation » (de la page, de la liste des encarts et de la saisie) et **efface les zones déjà dessinées** ; sans réponse,
@@ -1729,8 +2072,10 @@ L'encart ORL cote, à droite et à gauche :
 ### Lésions cutanées de désaturation
 
 Cochez **Lésions cutanées présentes**, choisissez le type dans la barre, cliquez les zones du
-schéma. Six types, chacun avec son motif à l'impression : marbrures, érythème, œdème localisé,
-prurit, emphysème sous-cutané, purpura.
+schéma. Sept types, chacun avec son motif à l'impression : marbrures en **livedo réticulé** (maille fine), marbrures en **livedo ramifié**
+(en carte géographique, le plus fréquent), érythème, œdème localisé, prurit, papules ou plaques, emphysème sous-cutané. Le bouton **?** de chaque livedo
+ouvre un schéma et la description de l'aspect ; c'est au médecin de les distinguer. **Plusieurs types** peuvent se cumuler sur une même zone : cliquer
+avec un autre type l'ajoute, cliquer avec le même type le retire. Les marbrures des fiches d'avant la 11.1.1 restent « type non précisé ».
 
 Le fichier de données reçoit le nombre de zones atteintes, un compteur par type, et un indicateur
 par grande région corporelle (tronc antérieur, tronc postérieur, membres supérieurs, membres
@@ -1877,6 +2222,21 @@ rejoint aussi le dossier connecté.
 
 ---
 
+## Le couplage entre appareils (Firebase)
+
+Depuis la 11.1.1 (version d'essai), deux appareils, ou davantage, peuvent **retrouver les mêmes fiches presque en temps réel** : un téléphone ou une tablette au chevet et un ordinateur, par exemple. C'est une
+fonction **facultative et désactivée par défaut** : tant qu'aucun couplage n'est créé, l'outil ne fait aucune requête réseau (hors dictée vocale).
+
+- **Principe.** Un appareil crée un couplage et obtient un **code de couplage** de 24 caractères ; l'autre le saisit. Les fiches (champ par champ) passent par la base Firebase Realtime Database de l'établissement
+  (adresse proposée par défaut : `https://lesacacaisson-default-rtdb.europe-west1.firebasedatabase.app`, modifiable).
+- **Confidentialité.** Tout est **chiffré dans le navigateur avant d'être envoyé** (AES-GCM, clé dérivée du code) ; le nom de chaque champ est lui-même haché. Le code ne quitte jamais l'appareil, et la base ne voit que du
+  texte illisible. L'**identité** (nom, prénom, date de naissance) n'est **pas envoyée par défaut** : seul le numéro de dossier l'est ; une case la fait partir. **Gardez le code secret** : qui le connaît lit les fiches du couplage.
+- **Mise en place.** Menu **Plus › Couplage entre appareils…** ; le guide pas à pas, les règles de sécurité à copier dans la console Firebase et le dépannage sont dans **`docs/COUPLAGE_FIREBASE.md`**.
+- **Données de santé.** La base Firebase n'est pas un hébergeur certifié pour les données de santé. Le chiffrement de bout en bout protège le contenu, pas le fait qu'un échange a lieu. **Testez avec des fiches fictives** et faites
+  valider l'usage réel par le référent sécurité de l'établissement.
+
+---
+
 ## Analyser les données
 
 ```r
@@ -1890,7 +2250,7 @@ d = pd.read_csv("donnees_neuro.csv", sep=";", encoding="utf-8-sig")
 
 - Séparateur par défaut : point-virgule. Modifiable dans **Plus** › **Exporter les données** (virgule pour R et Python).
 - **Cellule vide = valeur manquante (NA).** Aucune valeur par défaut n'est inventée.
-- `dictionnaire_variables.csv` donne le libellé et le codage des 955 colonnes.
+- `dictionnaire_variables.csv` donne le libellé et le codage des 1296 colonnes.
 
 ### Codages principaux
 
@@ -1907,7 +2267,7 @@ d = pd.read_csv("donnees_neuro.csv", sep=";", encoding="utf-8-sig")
 | Douleur | `eva_type` : `1 = EVA`, `2 = EN`, `3 = non évaluable` ; `eva_score` : `0` à `10` |
 | Reliefs de pallesthésie | `1 = diminuée`, `2 = exagérée`, `3 = abolie`, `0 = normale` |
 | Métamères (ISNCSCI) | `2 = normale`, `1 = hypoesthésie`, `3 = hyperesthésie`, `0 = anesthésie`, `9 = non testable`. Attention : ici `0` est le maximum de gravité. Le score ASIA compte `1` et `3` pour 1 point |
-| Lésions cutanées | `1 = marbrures`, `2 = érythème`, `3 = œdème`, `4 = prurit`, `5 = emphysème`, `6 = purpura`, `0 = aucune` |
+| Lésions cutanées | `0 = aucune`, `1 = marbrures (type non précisé, fiches d'avant la 11.1.1)`, `2 = érythème`, `3 = œdème`, `4 = prurit`, `5 = papules, plaques`, `6 = emphysème sous-cutané`, `7 = livedo réticulé`, `8 = livedo ramifié` ; **plusieurs types sur une zone : les codes réunis par `+`** (`2+7`) |
 | Otoscopie | Haines et Harris modifiée `0` à `5` ; `valsalva_*` : `2 = perméable`, `1 = difficile`, `0 = impossible` |
 | Interprétation acoumétrique | `orl_interp` : `0` symétrique, `1` transmission D, `2` transmission G, `3` transmission bilatérale, `4` perception D, `5` perception G, `8` discordant |
 | Déficit moteur par membre | `def_msd`, `def_msg`, `def_mid`, `def_mig`, `def_sph` : `1 = OUI`, `0 = NON` |
@@ -1936,18 +2296,19 @@ d = pd.read_csv("donnees_neuro.csv", sep=";", encoding="utf-8-sig")
 | Durées du profil | `pl_dt` (DT, calculée), `pl_dtr` (DTR) et `pl_duree_tot` (DTP), en minutes, calculées d'après les heures ou saisies ; `pl_dtr_src` : `1` d'après les heures, `2` saisie, `3` estimée, `4` déduite de DTP − DT ; `pl_dtr_att_min`, `pl_dtr_att_max` : DTR attendue (modèle de remontée) ; `pl_vit_remontee` : vitesse de remontée déduite (m/min) |
 | Procédure de ré-immersion | `pl_reimm_type` : `1 = remontée rapide (RR)`, `2 = remontée non conforme` ; `pl_reimm_faite` : `1 = réalisée`, `0 = non réalisée` ; `pl_rr_emersion` (`1`/`0`), `pl_rr_delai`, `pl_rr_prof`, `pl_rr_duree`, `pl_rr_pal6`, `pl_rr_pal3` (minutes ou mètres) ; `pl_reimm_txt` : description |
 | Alcool sevré | `tox_alcool_sevre` (case), `alcool_sevre_date`, `alcool_sevre_stade` : `1` à `4`, comme `alcool_stade` |
-| Examens complémentaires | `im_rp`, `im_tdm_thor`, `im_tdm_cer`, `im_irm_cer`, `im_irm_med`, `im_eto`, `im_dtc`, `im_echopp` : `1 = OUI`, `0 = NON` ; résultat de chacun dans `<examen>_res` (texte) ; `im_eto_fop` : case *recherche de FOP* de l'échographie cardiaque (`1` = cochée, vide sinon) |
+| Examens complémentaires | `im_rp`, `im_tdm_thor`, `im_tdm_cer`, `im_irm_cer`, `im_irm_med`, `im_eto`, `im_dtc`, `im_echopp` (et `im_ecg`, `im_effort`, `im_mapa`, `im_biopsie`, `im_capillaro`) : `1 = OUI`, `0 = NON`, **`2 = demandé, en attente de résultat`** (12.1.1) ; résultat de chacun dans `<examen>_res` (texte) ; `im_eto_fop` : case *recherche de FOP* de l'échographie cardiaque (`1` = cochée, vide sinon) |
 | IRM médullaire (suite), épreuve d'effort, MAPA | `im_irm_med_fc` (facteur compressif) et `im_irm_med_conc` (concordance radio-clinique) : `1 = OUI`, `0 = NON` ; `im_irm_med_fc_type` : type du facteur compressif (texte) ; `im_effort`, `im_mapa` : `1 = OUI`, `0 = NON` ; `im_effort_res`, `im_mapa_res` : `0 = normale`, `1 = anormale` ; `im_effort_txt`, `im_mapa_txt` : commentaire (texte) |
 | Sortie : score MJOAS, arrêt de travail | `mjoas` : entier de `0` à `17` (`17` = score normal) ; `at_jours` : jours d'arrêt de travail (entier) ; la ligne Excel ADP y ajoute les jours d'hospitalisation |
 | Épreuves vestibulaires | `romberg` : `0 = négatif`, `1 = positif` ; `fukuda`, `etoile` (marche en étoile), `funambule` : `0 = normale`, `1 = anormale` ; côtés : `romberg_cote` (`1 = D`, `2 = G`, `3 = non latéralisée`), `fukuda_cote`, `etoile_cote`, `funambule_cote` (`1 = D`, `2 = G`) |
-| Doppler transcrânien | `dtc_repos` (sans sensibilisation), `dtc_sensib` (après sensibilisation allongée), `dtc_flack` (pendant un test de Flack) : `0 = absence de shunt D-G`, `1 = shunt de bas grade`, `2 = shunt de haut grade` ; `dtc_txt` : commentaire |
+| Doppler transcrânien | `dtc_repos` (sans sensibilisation), `dtc_sensib` (après sensibilisation allongée), `dtc_flack` (après sensibilisation en expiration forcée, 10 s à 40 cmH₂O ; « test de Flack » avant la 11.1.1) : `0 = absence de shunt D-G`, `1 = shunt de bas grade`, `2 = shunt de haut grade` ; `dtc_txt` : commentaire |
 | Oxygène prescrit | `rx_o2_mode` : `1 = masque à haute concentration`, `2 = VNI` ; `rx_o2_debit` (L/min) ; `rx_vni_pep`, `rx_vni_ai` (cmH₂O), `rx_vni_fr` (/min), `rx_vni_fio2` (%) |
 | Diagnostic retenu | `dg_liste` (une colonne binaire par diagnostic : `dg_liste_add`, `dg_liste_opi`, `dg_liste_baro`, `dg_liste_bioch`, `dg_liste_noyade`) ; types : `dg_add_types_*`, `dg_baro_types_*`, `dg_bioch_types_*` ; `dg_add_grave` (`1` = sévère) ; `dg_principal` : `add`, `opi`, `baro`, `bioch` ou `noyade` ; `dg_txt` : précisions |
 | Conclusion de l'examen clinique | `conclusion` : `1 = examen neurologique normal`, `2 = anormal`, `3 = à recontrôler` |
+| Cadre | `cadre` : `1 = accident de plongée`, `2 = OPI`, `3 = mixte`, `4 = intoxication au monoxyde de carbone` (12.1.1) ; vide = fiche d'avant la 11.1.1 (accident de plongée) |
 | Listes à cases | une colonne binaire par case (`atcd_med_hta`, `tox_tabac`, `atcdp_add`…) et une colonne texte (valeurs séparées par `\|`) |
 | Menus déroulants | `niv_loisir`, `niv_pro`, `niv_ens`, `organisme` : codes numériques listés dans le dictionnaire ; `99 = autre (à préciser)` |
 | Paliers | `pl_pal_nb`, `pl_pal_secu`, `pl_pal_duree`, `pl_pal_prof_max`, `pl_pal_txt`, puis le détail des six premiers (`pl_pal1_gaz`, `pl_pal1_prof`, `pl_pal1_duree`, `pl_pal1_secu`…) |
-| Biologie | `gds_ph`, `gds_po2`, `gds_pco2`, `gds_hco3`, `gds_hb`, `gds_ht`, `gds_lac` et `lab_leuco`, `lab_hb`, `lab_ht`… : nombres à point décimal (`7.35`), ou texte `<5` / `>20` quand la valeur a été saisie avec « < » ou « > » ; `gds_date`, `lab_date` : `AAAA-MM-JJ` ; `gds_h`, `lab_h` : `HH:MM` (date et heure du prélèvement) ; valeurs normales (femme et homme quand elles diffèrent) et unités dans le dictionnaire |
+| Biologie | `gds_ph`, `gds_po2`, `gds_pco2`, `gds_hco3`, `gds_hb`, `gds_ht`, `gds_lac`, `gds_hbco`, `gds_methb`, les `gaa_*` du gaz du sang artériel et `lab_leuco`, `lab_hb`, `lab_ht`… : nombres à point décimal (`7.35`), ou texte `<5` / `>20` quand la valeur a été saisie avec « < » ou « > » ; `gds_date`, `lab_date` : `AAAA-MM-JJ` ; `gds_h`, `lab_h` : `HH:MM` (date et heure du prélèvement) ; valeurs normales (femme et homme quand elles diffèrent) et unités dans le dictionnaire |
 
 ### Structure des colonnes
 
@@ -1966,10 +2327,121 @@ d = pd.read_csv("donnees_neuro.csv", sep=";", encoding="utf-8-sig")
 | Plongeur | IMC, antécédents (une colonne par case), habitudes toxiques et paquets-années `tabac_pa`, antécédents en plongée, niveaux, organisme, certificat médical |
 | Plongée accidentelle | procédure, heures DS / DF / HS, `pl_prof`, `pl_dt`, `pl_dtr`, `pl_duree_tot`, `pl_dpmax`, paliers, apnée (`ap_*`) |
 | Facteurs favorisants | les dix facteurs, puis `ff_courant`, `ff_houle`, `ff_visib`, `ff_env` |
-| Biologie | 32 colonnes (rangs 471 à 502), à la suite des champs de la fiche et avant les colonnes calculées (`pl_dtr_src`, échographie, paliers) : `gds_*` (gaz du sang veineux) et `lab_*` (biologie), avec leur date et leur heure de prélèvement |
+| Biologie | 45 colonnes, à la suite des champs de la fiche et avant les colonnes calculées (`pl_dtr_src`, échographie, paliers) : `gds_*` (gaz du sang veineux, dont `gds_hbco` et `gds_methb`), `gaa_*` (gaz du sang artériel, depuis la 12.1.1) et `lab_*` (biologie), avec leur date et leur heure de prélèvement |
+| Intoxication au CO (12.1.1) | 79 colonnes à la suite de la biologie : `bio_co` ; `co_source_*`, `co_source_txt`, `co_lieu`, `co_lieu_txt`, `co_contexte`, `co_deb_date`, `co_deb_h`, `co_fin_date`, `co_fin_h`, `co_duree` (minutes, calculée), `co_nb_expo`, `co_nb_symp`, `co_animaux`, `co_detecteur` ; `co_sympt_*`, `co_pci` (`0` non, `1` brève, `2` prolongée, `3` coma), `co_pci_duree`, `co_convuls`, `co_histoire`, `co_evol` (`0` amélioré, `1` stable, `2` aggravé) ; `co_moca`, `co_mmse`, `co_cogn_txt` ; `co_spco`, `co_spco_h`, `co_o2_avant_min` ; `co_grossesse` (`0` non, `1` oui, `2` à vérifier), `co_crit_*`, `co_ohb` (`1` indiquée, `0` non indiquée, `2` à discuter), `co_ohb_txt` ; `co_declar_*`, `co_declar_txt`, `co_conseils`, `co_expo_autres`, `co_suivi_*`, `co_suivi_txt` |
 
 Pour les analyses courantes, les colonnes de synthèse suffisent. Les colonnes de détail servent
 aux analyses topographiques fines.
+
+---
+
+## Changements de la version 12.1.1
+
+**Version d'essai** : à tester avant de valider sur la version principale. Cinq demandes, dans un **nouveau dossier** : `ADP-12.1.1`, copié de `ADP-11.1.1` (qui reste **intact**). Le fichier de données passe de 962 à **1054 colonnes**
+(92 de plus : `gds_hbco`, `gds_methb`, les 11 colonnes `gaa_*` du gaz du sang artériel et les 79 de l'intoxication au CO ; aucune ne disparaît, les autres gardent leur ordre) ; les fiches de la 11.1.1 s'ouvrent telles quelles. Le canal d'essai (`CANAL = 'test'`) est conservé.
+
+### Œdème pulmonaire d'immersion : ni score ASIA, ni table cochée d'office
+
+- Quand le diagnostic est l'œdème pulmonaire d'immersion **sans accident de désaturation** (à défaut de diagnostic : le cadre OPI), le **score ASIA n'est ni calculé, ni enregistré, ni écrit** (fiche, synthèse, compte rendu, texte court, papier, ligne Excel) ; la section « Score ASIA » disparaît de l'onglet Examen neurologique.
+- Sous le cadre OPI, **aucune table de recompression n'est cochée d'office** ; une B18 restée seule n'est pas écrite non plus dans la synthèse et le compte rendu d'un diagnostic d'OPI. Voir *Le cadre de la consultation*.
+
+### Score MEDSUBHYP : seuil de gravité à 8
+
+- Le seuil de gravité passe de **6 à 8** (affichage de la fiche, texte, papier).
+
+### Biologie : gaz du sang artériel, HbCO, méthémoglobine
+
+- Nouvel encart **Gaz du sang artériel** (FiO₂, pH, PaO₂, PaCO₂, HCO₃⁻, SaO₂, lactates, HbCO, MetHb) avec les **valeurs normales homme et femme** ; **HbCO** et **méthémoglobine** s'ajoutent aussi au gaz du sang veineux. Tableaux de la synthèse et du compte rendu : veineux, artériel, biologie. Voir *Examens complémentaires : la biologie*.
+
+### Examens complémentaires : demandé, en attente de résultat
+
+- Chaque examen se coche **OUI**, **NON** ou **Demandé, en attente** ; un encart de type **check-list**, tout en haut du premier onglet, ne s'affiche **que s'il reste un résultat à saisir** sur les consultations ultérieures. Voir *Les examens en attente de résultat*.
+
+### Intoxication au monoxyde de carbone : une interface proposée
+
+- Le cadre 4 s'ouvre : circonstances, symptômes, évaluation cognitive, HbCO et oxygène, critères de gravité proposés, indication d'oxygénothérapie hyperbare, suivi et prévention ; ni plongée, ni score ASIA. **Interface proposée, à valider.** Voir *L'intoxication au monoxyde de carbone*.
+
+### Ce qui a été essayé
+
+- Les suites des versions précédentes (adaptées : 1054 colonnes, quatre cadres actifs) et les suites de la 12.1.1 (OPI et MEDSUBHYP, gaz du sang artériel, examens en attente, intoxication au CO) : **2771 contrôles réussis, 0 en échec** dans Edge (temps virtuel, DevTools, système de fichiers du navigateur, deux instances pour le couplage), et **39** dans **Firefox** réel
+  (presse-papiers, clics, survol, deux instances pour le couplage). Les anciennes suites ont été adaptées volontairement aux changements de la 12.1.1 (nombre de colonnes, nouvel encart du gaz du sang artériel dans l'onglet 5, bandeau d'essai, trois réponses des examens, quatre cadres actifs).
+  Le couplage reste essayé avec l'émulateur local de Firebase, **jamais contre la vraie base**.
+- **Pas essayé** : Safari et les navigateurs de téléphone ; le couplage avec la vraie base.
+
+### À valider de votre côté
+
+1. **L'interface du CO** : contenu des encarts, libellés, liste des critères de gravité et **seuil de HbCO de 25 %**, sens des cases, place de chaque encart, titre des onglets. L'indication d'OHB reste une décision du médecin ; l'aide ne la déduit pas.
+2. **La table de l'OHB du CO** : aucune table du service n'est proposée pour le CO (« Autre (préciser) » à défaut) ; dites laquelle ajouter (la liste des tables sert aussi aux lignes Excel).
+3. **Les valeurs normales du gaz du sang artériel** : à comparer à la feuille du laboratoire (la PaCO₂ est la seule à différer selon le sexe).
+4. **Les lignes Excel ADP et COHB** pour un dossier de CO : elles se composent mais ne sont pas adaptées au CO.
+5. **L'encart des examens en attente** : une demande reste « en attente » tant qu'aucune fiche postérieure ne porte l'examen coché OUI ou NON.
+6. **MEDSUBHYP** : le seuil passe à 8 ; le texte et les tests ont été adaptés.
+7. **La fiche papier A3** : elle n'est pas régénérée (non fait) ; les champs du CO n'y sont pas.
+
+---
+
+## Changements de la version 11.1.1
+
+**Version d'essai** : à tester avant de valider sur la version principale. Huit demandes, dans un **nouveau dossier** : `ADP-11.1.1`, copié de `ADP-10.1.1` (qui reste **intact**). Le fichier de données passe de 955 à **962 colonnes**
+(sept de plus : `cadre`, `cut_livedo_ret_nb`, `cut_livedo_ram_nb`, `im_biopsie`, `im_biopsie_res`, `im_capillaro`, `im_capillaro_res` ; aucune ne disparaît, les autres gardent leur ordre) ; les fiches de la 10.1.1 s'ouvrent telles quelles. `index.html` passe de 847 Ko à 912 Ko.
+
+### Version d'essai : un canal séparé
+
+- Constante `CANAL = 'test'` (en tête du script de `index.html`, et dans `sw.js`) : la base de fiches du navigateur (`adp-test`), le cache hors ligne (`test-adp-…`), le nom de l'application (« ADP TEST — accident de plongée ») et l'identifiant d'installation
+  sont **séparés de la version principale**. Un bandeau orange rappelle « VERSION D'ESSAI » ; les fiches saisies ici ne sont pas dans la version principale, et inversement. Saisissez des données fictives.
+- À la validation : passer `CANAL` à `'principal'` dans `index.html` et `sw.js`, remettre les noms des manifestes, republier (voir `docs/PUBLIER.md`, « Version d'essai »).
+
+### Marbrures : livedo réticulé et livedo ramifié
+
+- Le terme « **cutis marmorata** » est retiré (il désigne en dermatologie une maladie congénitale rare avec télangiectasies). Il est remplacé par **deux cases** : **Marbrures (livedo réticulé)** (maille fine) et **Marbrures (livedo ramifié)** (en carte
+  géographique, le plus fréquent) ; **c'est au médecin d'astreinte de les distinguer**. Chacune a un bouton **?** avec un **schéma** et la description de l'aspect (aide à l'examen), dans la barre des types.
+- Les fiches enregistrées avant la 11.1.1 gardent leurs marbrures sous « Marbrures (type non précisé) », code `1`, affiché et exporté comme avant.
+
+### Plusieurs types sur la même zone
+
+- Une zone du schéma cutané peut porter **plusieurs types à la fois** (par exemple érythème et livedo réticulé) : cliquer la zone avec un autre type **ajoute** ce type, cliquer avec le même type le **retire**. La gomme efface la zone.
+- Dans le fichier de données, une zone vaut `0` (rien), le code du type (une lésion) ou les codes réunis par `+` (plusieurs : `2+7`). Codes : `1` marbrures (type non précisé, anciennes fiches), `2` érythème, `3` œdème, `4` prurit, `5` papules ou plaques,
+  `6` emphysème sous-cutané, `7` livedo réticulé, `8` livedo ramifié. Les colonnes `cut_livedo_ret_nb` et `cut_livedo_ram_nb` comptent les zones de chaque livedo. Sur le PDF, les motifs se superposent.
+
+### Doppler transcrânien
+
+- « **Test de Flack** » est remplacé par « **sensibilisation en expiration forcée (10 s, 40 cmH₂O)** » : ce terme ne parle pas à tout le monde (surtout dans un compte rendu) et le vrai test de Flack dure 40 secondes. La clé de la colonne (`dtc_flack`)
+  est inchangée : les fiches et les analyses existantes ne bougent pas ; le texte du dictionnaire, de la synthèse, du papier et de l'aide change.
+
+### Biopsie cutanée et capillaroscopie
+
+- Deux examens complémentaires s'ajoutent : **biopsie cutanée** et **capillaroscopie** (OUI ouvre le résultat, texte libre ; dans la synthèse, le compte rendu et le papier, comme les autres examens).
+- Un **emplacement** est prévu, sous les deux examens, pour les **numéros d'appel et les procédures** qui permettent de les réaliser facilement avec les dermatologues de l'hôpital : il est **vide** (constantes `DERM_ANNUAIRE` dans `index.html`),
+  son contenu est l'objet de la prochaine version.
+
+### Synthèse descriptive : l'examen qui ressort
+
+- La synthèse dit en premier, et en détail, l'examen qui compte pour le diagnostic : **neurologique** pour un accident de désaturation neurologique ou mixte, **cardio-respiratoire** pour un œdème pulmonaire d'immersion (nouveau paragraphe), **général** sinon.
+  Voir *L'examen qui ressort*. Le compte rendu d'hospitalisation, le texte court, le texte intégral et le PDF suivent.
+
+### Le cadre de la consultation
+
+- Étape préalable à toute nouvelle fiche, et premier pas vers les interfaces à venir (intoxication au CO, embolie gazeuse, hyperbarie chronique, hors indications reconnues (off-label), expertise…). Voir *Le cadre de la consultation*.
+
+### Couplage entre appareils (Firebase)
+
+- Deux appareils retrouvent les mêmes fiches presque en temps réel, chiffrées de bout en bout. Voir *Le couplage entre appareils (Firebase)* et `docs/COUPLAGE_FIREBASE.md` ; les règles de sécurité à copier sont dans `docs/regles_firebase.json`.
+
+### Ce qui a été essayé
+
+- Les suites des versions précédentes (adaptées : 962 colonnes, bandeau d'essai, synthèse écrite domaine par domaine) et les suites de la 11.1.1 (peau, Doppler, biopsie, cadres, synthèse) : **2525 contrôles réussis, 0 en échec**. Le couplage a été essayé avec un **émulateur local de Firebase** et
+  **deux instances d'Edge** (création et adhésion par code, échange chiffré, modifications en direct, champs différents et même champ, question « fiche déjà enregistrée », suppression, accès refusé puis rétabli, coupure et reprise, modifications hors ligne
+  des deux côtés, nœud altéré, 25 fiches d'un coup, réouverture, diagnostic, règles) : **jamais** contre la vraie base.
+- **Pas essayé** : le couplage avec la **vraie base Firebase** (c'est à vous de coller les règles et d'éprouver, voir `docs/COUPLAGE_FIREBASE.md`) ; Safari et les navigateurs de téléphone.
+
+### À valider de votre côté
+
+1. **Les aides du livedo** : les descriptions et les schémas (réticulé = maille fine, ramifié = carte géographique) sont à relire par un dermatologue.
+2. **La règle de l'examen qui ressort** : accident de désaturation de type non précisé → neurologique ; noyade, barotraumatisme, accident biochimique → général ; OPI → cardio-respiratoire. À corriger si besoin dans `examFocus`.
+3. **Les neuf cadres** : noms, codes (1 à 9) et ordre.
+4. **L'annuaire des dermatologues** (biopsie, capillaroscopie) : à remplir avec la prochaine version.
+5. **Le couplage** : coller les règles dans la console Firebase, tester la connexion, faire valider l'usage (hébergement non certifié pour les données de santé), choisir de cocher ou non l'envoi de l'identité.
+6. **La fiche papier A3** : les types cutanés ont changé, elle est à régénérer (non fait).
 
 ---
 
@@ -3159,7 +3631,7 @@ du script de `index.html`.
   paliers (1 min à 6 m, 5 min à 3 m) sont des propositions modifiables (`RR_DELAI_MAX`, `RR_DUREE`,
   `PAL_RR`). La procédure n'est pas dessinée sur le schéma.
 - **Doppler transcrânien** : les trois conditions (sans sensibilisation, après sensibilisation allongée,
-  pendant un test de Flack) se cotent indépendamment ; la formulation « sensibilisation allongée » est
+  après sensibilisation en expiration forcée) se cotent indépendamment ; la formulation « sensibilisation allongée » est
   reprise telle quelle.
 - **Types de diagnostic** (`DG_ADD`, `DG_BARO`, `DG_BIOCH`) : listes proposées, à corriger.
 - **Valeurs d'office** d'une consultation initiale (`DEF_INITIALE`) : aspirine NON, table B18, bilans
