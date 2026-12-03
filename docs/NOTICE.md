@@ -7,6 +7,8 @@
 > reste jusqu'à minuit et disparaît le lendemain ; orienté en hospitalisation de jour, il reste en cours. Si une fiche plus récente du même
 > dossier est enregistrée (suivi, séance, sortie), la case est sans effet. Décocher la case, ou passer le type à suivi, sortie ou séance, l'efface ;
 > une initiale ordinaire ne garde pas de données de sortie.
+> **Correction (13.1.0).** Une consultation de sortie ne retire le patient des « patients en cours » que si elle est sa fiche la plus récente
+> (par date et heure) : un patient revu sous le même numéro de dossier après une ancienne sortie (nouvel accident) réapparaît.
 > Colonne `cons_unique` (1 = oui) dans `donnees_neuro.csv`.
 
 > **Onglets validés et onglets en essai (13.0.0).** Seules les fiches d'accident de plongée, d'OPI et mixtes s'écrivent dans le dossier

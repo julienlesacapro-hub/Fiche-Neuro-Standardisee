@@ -11394,7 +11394,9 @@ function patientsEnCours(auj){
   by.forEach(p=>{
     /* la consultation de sortie qui compte est la plus récente ; si elle oriente le patient vers l'hospitalisation de jour, il reste en cours jusqu'à la suivante */
     const S = p.fiches.filter(f=>(f.d.fiche_type || 1) === 3).sort((a, b)=>stp(a).localeCompare(stp(b)));
-    const ls = S[S.length-1];
+    let ls = S[S.length-1];
+    /* une fiche datée après la dernière sortie (nouvel accident, patient revu sous le même numéro de dossier) ouvre un nouveau séjour : cette sortie ne compte plus */
+    if(ls && ls.d.orientation !== ORIENT_HDJ && p.fiches.some(f=>f !== ls && stp(f) > stp(ls))) ls = null;      // (une sortie en HDJ garde le patient, et sa mention, pendant les fiches qui suivent)
     if(ls){ if(ls.d.orientation === ORIENT_HDJ) p.hdj = {depuis:jourFiche(ls), lieu:hdjLieuTxt(ls.d)}; else p.sortie = jourFiche(ls); }
     if(p.sortie && p.sortie < auj) return;                                    // sortie enregistrée la veille ou avant : le patient n'est plus en cours
     p.fiches.sort((a,b)=>stamp(b).localeCompare(stamp(a)));                   // la fiche la plus récente d'abord
@@ -11431,7 +11433,7 @@ function pastilleHTML(p, cur, modal){
     'onclick="'+(modal ? 'closeModal();' : '')+'loadFiche(\''+jsq(p.last.id)+'\''+(modal ? '' : ',1')+')">'+
     '<span class="pstn">'+ident+(p.hdj ? ' <span class="psth">HDJ</span>' : '')+(p.unique ? ' <span class="psth">C. unique</span>' : '')+'</span>'+(age ? ' <span class="psta">'+esc(age)+'</span>' : '')+'</button>';
 }
-const ENCOURS_TIP = 'Les patients dont la consultation de sortie n’est pas enregistrée. Une fois enregistrée, la pastille reste affichée jusqu’à la fin de la journée et disparaît le lendemain. Une consultation initiale cochée « consultation unique » vaut sortie (mention « C. unique ») : même règle, la pastille disparaît le lendemain. Un patient orienté en hospitalisation de jour (mention « HDJ ») reste affiché jusqu’à la consultation de sortie qui met fin à l’hospitalisation de jour. Un clic ouvre la dernière fiche du patient et limite la liste du bas à ses fiches.';
+const ENCOURS_TIP = 'Les patients dont la consultation de sortie n’est pas enregistrée. Une fois enregistrée, la pastille reste affichée jusqu’à la fin de la journée et disparaît le lendemain. Une fiche enregistrée après la sortie (patient revu sous le même numéro de dossier) le fait réapparaître. Une consultation initiale cochée « consultation unique » vaut sortie (mention « C. unique ») : même règle, la pastille disparaît le lendemain. Un patient orienté en hospitalisation de jour (mention « HDJ ») reste affiché jusqu’à la consultation de sortie qui met fin à l’hospitalisation de jour. Un clic ouvre la dernière fiche du patient et limite la liste du bas à ses fiches.';
 function enCoursHTML(L, doss, modal){
   return '<div class="sidecap" data-tip="'+esc(ENCOURS_TIP)+'">Patients en cours<span class="badge">'+L.length+'</span></div>'+
     (L.length ? '<div class="pstl'+(modal ? ' pstm' : '')+'">'+L.map(p=>pastilleHTML(p, !modal && p.dossier === doss, modal)).join('')+'</div>'
@@ -13259,7 +13261,8 @@ function openFiches(){
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
   '<p><b>Nouveautés de la 13.1.0 : consultation unique.</b> Sous « Type de consultation », une consultation initiale peut être cochée <b>consultation unique</b> (pas de suivi prévu) : elle vaut consultation de sortie : la <b>partie sortie</b> s’ouvre en fin de fiche (séquelles et arrêt de travail, examens à prévoir, aptitude, compte rendu d’hospitalisation). '+
-  'Comme après une consultation de sortie, le patient quitte les « patients en cours » <b>à minuit</b> (sauf orientation en hospitalisation de jour) ; d’ici là, sa pastille porte la mention « C. unique ». Une fiche plus récente du même dossier (suivi, séance, sortie) annule l’effet de la case. Nouvelle colonne <code>cons_unique</code> dans le fichier de données.</p>'+
+  'Comme après une consultation de sortie, le patient quitte les « patients en cours » <b>à minuit</b> (sauf orientation en hospitalisation de jour) ; d’ici là, sa pastille porte la mention « C. unique ». Une fiche plus récente du même dossier (suivi, séance, sortie) annule l’effet de la case. Nouvelle colonne <code>cons_unique</code> dans le fichier de données. '+
+  '<b>Correction</b> : un patient revu sous le même numéro de dossier après une consultation de sortie ancienne réapparaît dans les « patients en cours » (la sortie ne compte plus dès qu’une fiche plus récente existe).</p>'+
   '<p><b>Version 13.0.0 : version principale.</b> La version d’essai devient la version utilisable : base de fiches « adp », celle de la version principale (les fiches déjà enregistrées par la version principale sont reprises telles quelles ; celles saisies dans la version d’essai, base « adp-test », n’y sont pas). '+
   'Onglets <b>validés</b> : accident de plongée, OPI et mixte (la même fiche) ; leurs fiches s’enregistrent comme avant dans le dossier de données (fichier JSON dans <code>fiches</code>, <code>donnees_neuro.csv</code>) et partent par le couplage. '+
   'Les autres onglets (CO, embolie gazeuse, autres urgences, chronique, off-label, expertise, afflux massif, plannings d’astreinte et des tables) restent <b>en essai</b> : utilisables, signalés par le bandeau orange, mais leurs fiches sont des <b>fiches de test</b> conservées dans ce navigateur uniquement — rien n’est écrit dans le dossier de données, rien ne part par le couplage des fiches.</p>'+
