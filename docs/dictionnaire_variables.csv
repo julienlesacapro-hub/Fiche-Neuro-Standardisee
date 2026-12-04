@@ -897,6 +897,7 @@ lab_lac;Lactates (Biologie : autres analyses);"numerique decimal (mmol/L) ; vale
 lab_osmo;Osmolalité plasmatique (Biologie : autres analyses);"numerique decimal (mOsm/kg) ; valeurs normales : celles du laboratoire (import Excel), gardees avec la fiche ; un signe < ou > peut preceder la valeur"
 lab_autres;Biologie - autres analyses (une ligne par analyse : nom : valeur (VN du laboratoire)) (Biologie : autres analyses);texte libre
 cons_unique;Consultation initiale unique valant sortie (1 = oui) (Consultation unique);"1 = coche ; vide = non coche"
+bio_bilans;"Biologie - tous les prelevements de la fiche (une ligne par prelevement : date heure - encart : analyse valeur unite ; ... | encart suivant) (Biologie : prélèvements)";texte libre
 pl_dtr_src;Origine de la DTR;"1 = calculee d apres les heures DF et HS ; 2 = saisie ; 3 = estimee d apres Pmax et les paliers (DTP seule connue) ; 4 = deduite de DTP - DT ; vide = DTR inconnue"
 pl_dtr_att_min;DTR attendue - minimum;"entier, minutes : remontee a 12 m/min, 10 s par metre entre paliers, arrondie a la minute superieure ; vide = Pmax inconnue"
 pl_dtr_att_max;DTR attendue - maximum;"entier, minutes : remontee a 9 m/min, 10 s par metre entre paliers, arrondie a la minute superieure ; vide = Pmax inconnue"
