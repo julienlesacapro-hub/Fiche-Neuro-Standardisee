@@ -1,21 +1,24 @@
-# ADP — accident de plongée, version 13.2.0 (version principale)
+# ADP — accident de plongée, version 13.3.0 (version principale)
 
-> **Coller un bilan depuis Excel (13.2.0).** Dans un encart de biologie (gaz du sang veineux, gaz du sang artériel, biologie), un **Ctrl+V**
-> dans l'un des champs, ou le bouton **Coller depuis Excel**, lit les lignes copiées dans Excel sur trois colonnes : **A** nom de l'analyse,
-> **B** valeurs normales du laboratoire, **C** résultat. Un aperçu dit, ligne par ligne, où va chaque résultat ; rien n'est écrit avant « Intégrer ».
+> **Biologie : un encart unique, collage depuis Excel (13.3.0).** Page « Examens complémentaires », l'encart **Biologie (gaz du sang et bilan)**
+> remplace les encarts gaz du sang veineux, gaz du sang artériel, biologie et autres analyses. Dans Excel, sélectionner les lignes du bilan sur
+> **quatre colonnes** — **A** nom de l'analyse, **B** unité, **C** valeurs normales du laboratoire, **D** résultat — Ctrl+C, puis **Ctrl+V dans la zone**
+> de l'encart. Un aperçu dit, ligne par ligne, où va chaque résultat ; rien n'est écrit avant « Intégrer ». Les résultats intégrés s'affichent
+> en tableau (gaz du sang veineux, artériel, biologie), modifiables et retirables ; une date et une heure de prélèvement pour tout le bilan.
 > - **Reconnaissance des noms** : sans tenir compte de la casse, des accents, du pluriel, d'une unité entre parenthèses, de mots comme « taux de »,
 >   « sérique », « total », « hs », et avec les synonymes usuels (leucocyte = Leucocytes = globules blancs ; TGO = ASAT ; CPK = CK…).
-> - **Lignes ignorées** : résultat vide ou non chiffré (« hémolysé », « négatif », « voir commentaire »). Un résultat « < 5 », « 52 H », « 81 µmol/L » est lu.
-> - **Analyse reconnue** : son champ est rempli (colonne du fichier de données) ; les **VN du laboratoire** sont gardées avec la fiche et décident
->   du gras rouge dans le formulaire, le compte rendu et le CRH. 35 analyses s'ajoutent dans l'encart « Biologie : autres analyses » (NFS détaillée,
->   ionogramme, bilan rénal et hépatique, hémostase, ferritine, TSH, HbA1c, BNP, lactates, osmolalité) ; une analyse vide n'y apparaît pas
->   (bouton « afficher toutes les analyses »).
-> - **Unité** : si les VN du laboratoire ne sont pas dans l'unité attendue (rapport des bornes supérieur à 2,2, plus large pour la troponine,
->   le NT-pro-BNP…), le résultat n'entre pas dans le champ mais dans « Autres analyses ». Limite : une différence d'unité plus petite que ce rapport
->   (bilirubine en mg/L au lieu de µmol/L, facteur 1,7) n'est pas détectée ; relisez l'unité dans l'aperçu.
-> - **Autres analyses** (colonne `lab_autres`) : une ligne « Nom : valeur (VN …) » par analyse non rangée ; modifiable ; reprise dans le tableau
->   « Biologie » du compte rendu et du CRH. Les VN du laboratoire ne sont pas des colonnes du fichier de données (elles sont dans le fichier JSON de la fiche).
-> - Le gaz du sang se colle dans son encart (veineux ou artériel) : un pH ou une pCO₂ collé dans « Biologie » va dans « Autres analyses ».
+> - **Lignes ignorées** : résultat vide ou non chiffré (« hémolysé », « négatif ») ; ligne de titre (A seul, B, C, D vides).
+> - **Unité (colonne B)** : comparée à l'unité attendue du champ. Seules des **équivalences exactes** sont appliquées : préfixes métriques
+>   (g/L ↔ g/dL ↔ mg/L ; mmol/L ↔ µmol/L ; ng/mL ↔ µg/mL ; ng/L = pg/mL), G/L = 10⁹/L, /mm³ = 10⁶/L, UI/L = U/L, kPa → mmHg (× 7,50062) ;
+>   la valeur et les VN sont converties, l'aperçu le dit. Une unité d'une **autre nature** (glycémie en g/L ou créatinine en mg/L au lieu de
+>   mmol/L ou µmol/L : il faudrait une masse molaire) **n'est pas convertie** : le résultat va dans « Autres analyses » avec son unité.
+>   Sans unité en colonne B, les VN sont comparées à une fourchette usuelle pour repérer un autre ordre de grandeur.
+> - **Gaz du sang** : artériel ou veineux d'après le nom (« pH artériel », PaO₂, PaCO₂, SaO₂ : artériel ; « pH veineux », PvO₂ : veineux), puis
+>   la dernière ligne de titre (« Gaz du sang artériel »), sinon le choix de l'aperçu (veineux par défaut, mémorisé sur le poste). Hb, Ht, lactates :
+>   gaz du sang sous un titre de gaz du sang, biologie sinon.
+> - **Résultats** : chaque analyse reconnue remplit sa colonne du fichier de données (colonnes inchangées, dont les 35 ajoutées en 13.2.0) ; les VN du
+>   laboratoire, gardées avec la fiche, décident du gras rouge dans l'encart, le compte rendu et le CRH. **Autres analyses** (`lab_autres`) : une
+>   ligne « Nom : valeur unité (VN …) » par analyse non rangée, modifiable, reprise dans le compte rendu et le CRH.
 
 > **Consultation unique (13.1.0).** Sous « Type de consultation », une consultation **initiale** peut être cochée « consultation unique :
 > pas de suivi prévu, elle vaut consultation de sortie ». La **partie sortie** s'ouvre alors en fin de fiche, comme sur une consultation de sortie :
