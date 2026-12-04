@@ -1925,7 +1925,7 @@ const BIO_LAB2 = [
  {k:'lab_pct',    l:'Procalcitonine',        u:'µg/L',    ref:[0, 0.5],     syn:['pct'], tol:3},
  {k:'lab_tp',     l:'Taux de prothrombine',  u:'%',       ref:[70, 100],    syn:['tp','temps de quick','prothrombine']},
  {k:'lab_inr',    l:'INR',                   u:'',        ref:[0.8, 1.2],   syn:['international normalized ratio']},
- {k:'lab_tca',    l:'TCA (ratio)',           u:'',        ref:[0.8, 1.2],   syn:['tca','tca ratio','ratio tca','tck','tck ratio','ratio patient temoin']},
+ {k:'lab_tca',    l:'TCA (ratio)',           u:'',        ref:[0.8, 1.2],   syn:['tca','tca ratio','ratio tca','tck','tck ratio','ratio patient temoin','ratio tca patient temoin','ratio tck patient temoin','tca ratio patient temoin','tck ratio patient temoin']},
  {k:'lab_ferr',   l:'Ferritine',             u:'µg/L',    ref:[20, 300],    syn:['ferritinemie']},
  {k:'lab_tsh',    l:'TSH',                   u:'mUI/L',   ref:[0.4, 4],     syn:['tsh us','thyreostimuline']},
  {k:'lab_hba1c',  l:'HbA1c',                 u:'%',       ref:[4, 6],       syn:['hemoglobine glyquee','hemoglobine glycosylee','hba1']},
@@ -1938,8 +1938,8 @@ const BIO_SYN = {
  lab_leuco:['globules blancs','gb','wbc','leucocytes totaux'], lab_hb:['hemoglobine','hgb'], lab_ht:['hematocrite','hte','hct'],
  lab_plq:['plaquettes sanguines','thrombocytes','plt','numeration plaquettaire'], lab_pnn:['polynucleaires neutrophiles','pnn','neutrophiles absolus'],
  lab_fib:['fibrinogene','fibrinogenemie'], lab_dd:['d dimeres','ddimeres','d dimere'], lab_prot:['proteines','protides totaux','protidemie','proteinemie'],
- lab_gly:['glucose','glycemie a jeun','glycemie veineuse'], lab_creat:['creatinine','creatininemie','creat'], lab_dfg:['dfg','debit de filtration glomerulaire','egfr','ckd epi','dfg estime'],
- lab_tg:['triglycerides','tg'], lab_chol:['cholesterol','ct'], lab_hdl:['hdl','cholesterol hdl','hdl c'], lab_ldl:['ldl','cholesterol ldl','ldl c','ldl calcule'],
+ lab_gly:['glucose','glycemie a jeun','glycemie veineuse'], lab_creat:['creatinine','creatininemie','creat'], lab_dfg:['dfg','debit de filtration glomerulaire','egfr','ckd epi','dfg estime','dfg ckd epi','dfg ckd epi creat'],
+ lab_tg:['triglycerides','tg'], lab_chol:['cholesterol','ct'], lab_hdl:['hdl','cholesterol hdl','hdl c'], lab_ldl:['ldl','cholesterol ldl','ldl c','ldl calcule','cholesterol ldl calcule','ldl cholesterol'],
  lab_ck:['cpk','creatine kinase','creatine phosphokinase','creatinine kinase'], lab_crp:['proteine c reactive','c reactive protein'], lab_alb:['albuminemie'],
  lab_myo:['myoglobinemie'], lab_tropo:['troponine i','troponine t','troponine us','troponine hs','troponine ultrasensible','tni','tnt','hs tni','hs tnt','troponine ic'],
  lab_ntbnp:['nt probnp','ntprobnp','nt pro bnp','nt-probnp'],
@@ -1981,11 +1981,12 @@ function bioValeur(x){
 function bioVNparse(x){
   const raw = String(x==null ? '' : x).replace(/\u00a0/g, ' ').trim(); if(!raw) return null;
   const t = raw.replace(/[\[\]()]/g, ' ').replace(/,(?=\d)/g, '.').toLowerCase().replace(/inf(?:erieur|\.)?\s*(?:a|à)?/g, '<').replace(/sup(?:erieur|\.)?\s*(?:a|à)?/g, '>').replace(/≤/g, '<').replace(/≥/g, '>');
-  const n = '(\\d+(?:\\.\\d+)?|\\.\\d+)';
+  const n = '(-?\\s*\\d+(?:\\.\\d+)?|\\.\\d+)';                                 // 13.4.0 : bornes négatives (« -3,3 - 2,3 », excès de base)
   let m = new RegExp('^\\s*'+n+'\\s*(?:-|–|—|à|a|;|/|\\.\\.|au)\\s*'+n+'\\s*[^\\d]*$').exec(t);
-  if(m){ const lo = +m[1], hi = +m[2]; if(isFinite(lo) && isFinite(hi) && hi >= lo) return {lo:lo, hi:hi, vn:raw}; return null; }
+  if(m){ const lo = +m[1].replace(/\s/g, ''), hi = +m[2].replace(/\s/g, ''); if(isFinite(lo) && isFinite(hi) && hi >= lo) return {lo:lo, hi:hi, vn:raw}; return null; }
   m = new RegExp('^\\s*(<|>)\\s*(=)?\\s*'+n+'\\s*[^\\d]*$').exec(t);
-  if(m){ const v = +m[3]; if(!isFinite(v)) return null; return m[1]==='<' ? {hi:v, hiStrict:!m[2], vn:raw} : {lo:v, vn:raw}; }
+  /* « < 0,0 » (érythroblastes) : 0 est la valeur normale, pas une valeur hors VN */
+  if(m){ const v = +m[3].replace(/\s/g, ''); if(!isFinite(v)) return null; return m[1]==='<' ? {hi:v, hiStrict:!m[2] && v > 0, vn:raw} : {lo:v, vn:raw}; }
   return null;
 }
 /* les VN d'un paramètre pour une fiche : celles du laboratoire quand elles ont été collées avec le résultat, sinon celles de l'application */
@@ -2028,7 +2029,9 @@ function bioTSV(txt){
    va dans « Autres analyses », avec son unité. */
 function bioUnite(u){
   let s = String(u==null ? '' : u).replace(/ /g, ' ').trim().replace(/[μ]/g, 'µ').replace(/\s+/g, '').replace(/³/g, '3').replace(/\^|\*\*?/g, '^').replace(/×/g, 'x');
-  if(!s || /^(-|ratio|sansunit[ée]|s\.?u\.?|nounit|aucune)$/i.test(s)) return {dim:'sans', f:1};
+  if(!s || /^(-|\.|ratio|sansunit[ée]|s\.?u\.?|nounit|aucune|unit[ée]s?ph|ph|upH)$/i.test(s)) return {dim:'sans', f:1};
+  /* DFG : « mL/min/1,73 m² », « ml/mn/1,73m3 » (sic), « mL/min » */
+  if(/^ml\/m(i)?n(\/1[.,]73m?[23²³]?)?$/i.test(s)) return {dim:'dfg', f:1};
   /* « G/L » (majuscule) : giga par litre, des cellules ; « g/L » (minuscule) : grammes par litre */
   const giga = /^G\/[lL]$/.test(s) || /^(x?10\^?9\/L|x?10e9\/L|giga\/L|\/nL)$/i.test(s), tera = /^T\/[lL]$/.test(s) || /^(x?10\^?12\/L|x?10e12\/L|t[ée]ra\/L|\/pL)$/i.test(s);
   if(giga) return {dim:'nb', f:1e9};
@@ -2039,7 +2042,7 @@ function bioUnite(u){
     'ng/ml':['cm',1e-6], 'ng/l':['cm',1e-9], 'pg/ml':['cm',1e-9], 'ng/dl':['cm',1e-8],
     'mol/l':['cmol',1], 'mmol/l':['cmol',1e-3], 'µmol/l':['cmol',1e-6], 'nmol/l':['cmol',1e-9], 'pmol/l':['cmol',1e-12],
     'ui/l':['ui',1], 'u/l':['ui',1], 'iu/l':['ui',1], 'ui/ml':['ui',1e3], 'mui/l':['ui',1e-3], 'µui/ml':['ui',1e-3], 'mu/l':['ui',1e-3], 'µu/ml':['ui',1e-3],
-    '%':['pct',1], 'fl':['fl',1], 'µm3':['fl',1], 'pg':['pg',1], 'mmhg':['p',1], 'kpa':['p',7.50062], 'mosm/kg':['osm',1], 'mosmol/kg':['osm',1], 'mosm/kgh2o':['osm',1],
+    '%':['pct',1], 'fl':['fl',1], 'µm3':['fl',1], 'pg':['pg',1], 'pg/gr':['pg',1], 'pg/cellule':['pg',1], 'mmhg':['p',1], 'kpa':['p',7.50062], 'mosm/kg':['osm',1], 'mosmol/kg':['osm',1], 'mosm/kgh2o':['osm',1],
     'ml/min/1,73m2':['dfg',1], 'ml/min/1.73m2':['dfg',1], 'ml/min':['dfg',1], 's':['s',1], 'sec':['s',1], 'secondes':['s',1]};
   const m = M[t]; return m ? {dim:m[0], f:m[1]} : {dim:'?'+t, f:1};
 }
@@ -2064,154 +2067,357 @@ function bioConvVN(vn, f){
   const txt = vn.lo!=null && vn.hi!=null ? t(vn.lo)+' - '+t(vn.hi) : vn.hi!=null ? (vn.hiStrict ? '< ' : '≤ ')+t(vn.hi) : '> '+t(vn.lo);
   return {lo:vn.lo!=null ? bioArr(vn.lo, f) : undefined, hi:vn.hi!=null ? bioArr(vn.hi, f) : undefined, hiStrict:vn.hiStrict, vn:txt};
 }
-/* ---------- le plan d'intégration (13.3.0 : colonnes A analyse, B unité, C VN du laboratoire, D résultat) ----------
-   Gaz du sang : un paramètre de gaz du sang (pH, pO₂, pCO₂, HCO₃⁻, SaO₂, HbCO, MetHb, FiO₂) va dans le gaz du sang ARTÉRIEL ou VEINEUX d'après,
-   dans l'ordre : son nom (« pH artériel », PaO₂, SaO₂ : artériel ; « pH veineux », PvO₂ : veineux), la dernière ligne de titre sans résultat
-   (« Gaz du sang artériel »), puis le choix fait dans l'aperçu (veineux par défaut). Hb, Ht et lactates vont dans le gaz du sang sous un titre
-   de gaz du sang, sinon dans la biologie. */
-function bioPlan(txt, gazDef){
-  gazDef = gazDef==='gaa' ? 'gaa' : 'gds';
-  const IX = {gds:bioIndex('gds1'), gaa:bioIndex('gaa1'), lab:bioIndex('lab')}, out = [], vus = new Set();
-  let ctx = null;
-  const rows = bioTSV(txt);
-  rows.forEach(r=>{
-    const nom = String(r[0] || '').trim(), uTxt = String(r[1] || '').trim(), vnTxt = String(r[2] || '').trim(), valTxt = String(r[3] || '').trim();
-    const x = {nom:nom, uTxt:uTxt, vnTxt:vnTxt, valTxt:valTxt};
-    const n0 = bioNorm(nom), mots = n0.split(' ');
-    const art = mots.some(m=>/^arteri/.test(m)), vei = mots.some(m=>/^veine?u/.test(m));
-    if(!nom){ x.quoi = 'ignore'; x.motif = 'nom d’analyse absent'; out.push(x); return; }
-    x.v = bioValeur(valTxt);
-    if(x.v==null){
-      if(!valTxt && !uTxt && !vnTxt){                                             // une ligne de titre : elle fixe la rubrique des lignes suivantes
-        ctx = /gaz|gds|gazometrie/.test(n0) ? (art ? 'gaa' : vei ? 'gds' : gazDef) : (art ? 'gaa' : vei ? 'gds' : null);
-        x.quoi = 'ignore'; x.motif = 'titre de rubrique'+(ctx ? ' : gaz du sang '+(ctx==='gaa' ? 'artériel' : 'veineux') : ''); out.push(x); return;
-      }
-      x.quoi = 'ignore'; x.motif = valTxt ? 'résultat non chiffré' : 'résultat vide'; out.push(x); return;
-    }
-    const n = mots.filter(m=>!/^(arteri|veine?u)/.test(m)).join(' ') || n0;
-    const gazNom = art ? 'gaa' : vei ? 'gds' : (/^(pao2|paco2|sao2)$/.test(n) ? 'gaa' : /^(pvo2|pvco2)$/.test(n) ? 'gds' : null);
-    const gaz = gazNom || ctx || gazDef;
-    let e = null;
-    if(gazNom || ctx) e = IX[gaz].get(n) || IX.lab.get(n);
-    else e = IX.lab.get(n) || IX[gaz].get(n);
-    const vn = bioVNparse(vnTxt);
-    if(e && vus.has(e.k)){ x.quoi = 'autre'; x.motif = 'déjà intégrée plus haut ('+bioEncNom(e)+')'; out.push(x); return; }
-    if(e){
-      const f = bioFacteur(uTxt, e.u);
-      if(f==null){ x.quoi = 'autre'; x.motif = 'unité '+uTxt+' différente de '+(e.u || 'celle attendue')+' ('+bioEncNom(e)+') : pas de conversion sans masse molaire, gardée dans « Autres analyses »'; out.push(x); return; }
-      if(!uTxt && !bioUniteOK(e, vn)){ x.quoi = 'autre'; x.motif = 'unité absente et VN du laboratoire d’un autre ordre que '+(e.u || 'celle attendue')+' ('+bioEncNom(e)+') : gardée dans « Autres analyses »'; out.push(x); return; }
-      x.quoi = 'champ'; x.e = e; x.f = f; x.vc = bioConvV(x.v, f); x.vn = vn ? bioConvVN(vn, f) : null; vus.add(e.k);
-      const mo = [];
-      if(f!==1) mo.push('converti de '+uTxt+' en '+e.u+' : '+decShow(x.v)+' → '+decShow(x.vc));
-      if(vnTxt && !vn) mo.push('VN du laboratoire illisibles : VN de l’application');
-      x.motif = mo.join(' ; '); out.push(x); return;
-    }
-    x.quoi = 'autre'; x.motif = 'analyse non reconnue'; out.push(x);
-  });
-  out.cols = rows.reduce((m, r)=>Math.max(m, r.length), 0);
-  return out;
-}
-const bioEncNom = e => (e.k.indexOf('gds_')===0 ? 'gaz du sang veineux : ' : e.k.indexOf('gaa_')===0 ? 'gaz du sang artériel : ' : '')+e.l;
-/* « Autres analyses » : une ligne par analyse, « Nom : valeur unité (VN …) » ; lecture et écriture */
-function bioAutresLire(t){
-  return String(t || '').split(/\n/).map(l=>{
-    const m = /^\s*(.+?)\s*:\s*([<>]?\s*\d[\d ]*(?:[.,]\d+)?|[<>]?\s*[.,]\d+)\s*([^()]*?)\s*(?:\(\s*VN\s*:?\s*([^)]*)\))?\s*$/.exec(l);
-    return m ? {nom:m[1], v:m[2].replace(/\s+/g, ''), u:(m[3] || '').trim(), vn:(m[4] || '').trim(), n:bioNorm(m[1])} : null;
-  }).filter(Boolean);
-}
-const bioAutreLigne = x => x.nom+' : '+decShow(x.v)+(x.uTxt ? ' '+x.uTxt.replace(/[()]/g, ' ').trim() : '')+(x.vnTxt ? ' (VN '+x.vnTxt.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()+')' : '');
-let BIO_PASTE = null, BIO_GAZ = 'gds';
-try{ if(localStorage.getItem('adp_bio_gaz')==='gaa') BIO_GAZ = 'gaa'; }catch(e){}
-/* l'aperçu : ce qui sera rempli, ce qui ira dans « Autres analyses », ce qui est ignoré ; rien n'est écrit avant « Intégrer » */
-function bioPasteShow(txt, gaz){
-  if(!REC || REC._attenteCadre){ toast('Ouvrez d’abord une fiche'); return; }
-  if(gaz){ BIO_GAZ = gaz; try{ localStorage.setItem('adp_bio_gaz', gaz); }catch(e){} }
-  const P = bioPlan(txt, BIO_GAZ);
-  if(!P.length){ toast('Rien à intégrer : collez quatre colonnes (analyse, unité, VN, résultat)'); return; }
-  BIO_PASTE = {txt:txt, plan:P};
-  const nC = P.filter(x=>x.quoi==='champ').length, nA = P.filter(x=>x.quoi==='autre').length, nI = P.filter(x=>x.quoi==='ignore').length;
-  const st = {champ:'#2e7d32', autre:'#8a5a00', ignore:'#8a94a3'};
-  const lib = x => x.quoi==='champ' ? esc(bioEncNom(x.e))+(x.e.u ? ' <small>('+esc(x.e.u)+')</small>' : '')+(REC.d[x.e.k]!=null && REC.d[x.e.k]!=='' && String(REC.d[x.e.k])!==String(x.vc) ? ' <small style="color:#b45309">remplace '+esc(decShow(REC.d[x.e.k]))+'</small>' : '')
-                   : x.quoi==='autre' ? 'Autres analyses' : 'ignorée';
-  const btn = nC+nA ? '<button class="tb pri" id="bio_integrer" onclick="bioPasteApply()">Intégrer</button>' : '';
-  const gz = '<span style="white-space:nowrap">Gaz du sang non précisé : '+['gds','gaa'].map(g=>'<label style="margin-left:6px"><input type="radio" name="bio_gz" '+(BIO_GAZ===g ? 'checked' : '')+' onchange="bioPasteShow(BIO_PASTE.txt,\''+g+'\')"> '+(g==='gds' ? 'veineux' : 'artériel')+'</label>').join('')+'</span>';
-  let h = '<div id="biopaste"><h3>Intégrer un bilan biologique</h3>'+
-    '<div class="note" style="margin:0 0 8px"><b>'+nC+'</b> résultat'+(nC>1?'s':'')+' dans leur champ, <b>'+nA+'</b> dans « Autres analyses », <b>'+nI+'</b> ligne'+(nI>1?'s':'')+' ignorée'+(nI>1?'s':'')+'. '+
-    'Vérifiez avant d’intégrer : rien n’est écrit tant que vous n’avez pas cliqué « Intégrer ». '+btn+
-    (P.cols && P.cols < 4 ? '<br><b style="color:#b45309">Quatre colonnes sont attendues (A analyse, B unité, C VN, D résultat) : le collage n’en a que '+P.cols+'.</b>' : '')+
-    '<div style="margin-top:6px">'+gz+'</div></div>'+
-    '<div style="overflow-x:auto"><table class="af-t" style="width:100%"><tr><th>Analyse (A)</th><th>Unité (B)</th><th>VN labo (C)</th><th>Résultat (D)</th><th>Intégré dans</th></tr>'+
-    P.map(x=>'<tr style="color:'+(x.quoi==='ignore' ? st.ignore : 'inherit')+'"><td>'+esc(x.nom)+'</td><td>'+esc(x.uTxt)+'</td><td>'+esc(x.vnTxt)+'</td><td>'+esc(x.valTxt)+'</td><td><b style="color:'+st[x.quoi]+'">'+lib(x)+'</b>'+
-      (x.motif ? '<br><small>'+esc(x.motif)+'</small>' : '')+'</td></tr>').join('')+'</table></div>'+
-    (btn ? '<div style="margin-top:10px">'+btn.replace(' id="bio_integrer"', '')+'</div>' : '')+'</div>';
-  modalHTML(h);
-}
-function bioPasteApply(){
-  if(!BIO_PASTE || !REC) return;
-  const d = REC.d, P = BIO_PASTE.plan;
-  const vl = (d.bio_vnlab && typeof d.bio_vnlab==='object') ? Object.assign({}, d.bio_vnlab) : {};
-  let nC = 0, nA = 0;
-  P.forEach(x=>{
-    if(x.quoi!=='champ') return;
-    d[x.e.k] = x.vc; nC++;
-    if(x.vn) vl[x.e.k] = x.vn.vn; else delete vl[x.e.k];
-  });
-  if(Object.keys(vl).length) d.bio_vnlab = vl; else delete d.bio_vnlab;
-  const A = P.filter(x=>x.quoi==='autre');
-  if(A.length){
-    const L = String(d.lab_autres || '').split(/\n/).map(l=>l.trimEnd()).filter(l=>l.trim());
-    A.forEach(x=>{
-      const n = bioNorm(x.nom), i = L.findIndex(l=>{ const p = bioAutresLire(l)[0]; return p && p.n===n; });
-      const ligne = bioAutreLigne(x);
-      if(i >= 0) L[i] = ligne; else L.push(ligne);
-      nA++;
-    });
-    d.lab_autres = L.join('\n');
+/* ---------- l'intégration (13.4.0) ----------
+   Le tableau du laboratoire copié dans Excel : colonne A le nom de l'analyse, B l'unité, C les VN du laboratoire, D et suivantes les résultats,
+   UNE COLONNE PAR PRÉLÈVEMENT. Une ligne « Date » (jj/mm/aaaa) et une ligne « Heure » (hh:mm), en tête, datent chaque colonne ; sans ligne « Date »,
+   seule la colonne D est lue, datée de la fiche (modifiable ensuite). Tout est intégré directement, sans aperçu : le compte rendu de l'intégration
+   (ce qui est allé où, et pourquoi) s'affiche dans l'encart, et chaque valeur, date et heure reste modifiable.
+   Le nom (colonne A) est nettoyé avant d'être reconnu : l'unité répétée à la fin (« Sodium mmol/l », « LEUCOCYTES     . G/L »), les points et les
+   espaces de remplissage. Un nom qualifié « veineux » (veineuse, veinx, vnx, vx) ou « artériel » va dans le gaz du sang correspondant s'il en est un
+   paramètre (pH, pO₂, pCO₂, HCO₃⁻, Hb, Ht, lactates, HbCO, MetHb ; FiO₂, SaO₂ en artériel), sinon dans « Autres analyses » de ce gaz du sang
+   (« Sodium veineux », « pH veineux corrigé T°C », « Excès de base veineux ») : il ne prend jamais la place d'un résultat du bilan. Un nom non qualifié
+   cherche d'abord la biologie, puis le gaz du sang choisi dans l'encart (veineux par défaut) ; une ligne de titre « Gaz du sang … » oriente les suivantes.
+   Données : REC.d.bio_prel, la liste des prélèvements {id, date, h, v:{clé: valeur}, vn:{clé: VN du laboratoire}, a:[autres analyses {n, nom, u, vn, v, g}]}.
+   Les champs de la fiche (colonnes du fichier de données) reprennent, pour chaque encart (gaz du sang veineux, artériel, biologie), le prélèvement le
+   plus récent qui en porte ; la colonne « bio_bilans » garde le texte de tous les prélèvements de la fiche. Le compte rendu et le CRH montrent tous les
+   prélèvements du dossier, une colonne chacun. */
+const BIO_QV = /^(vein|vnx$|vx$)/, BIO_QA = /^(arteri|art$|arter$)/;
+/* le nom de la colonne A sans l'unité répétée à la fin ni le remplissage */
+function bioNomPropre(a, u){
+  let s = String(a==null ? '' : a).replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  const uu = String(u==null ? '' : u).replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  for(let n = 0; uu && n < 3; n++){                                                     // « Débit Oxygène l/mn l/mn » : l'unité peut être répétée
+    const i = s.toLowerCase().lastIndexOf(uu.toLowerCase());
+    if(i > 0 && !s.slice(i+uu.length).replace(/[\s.:*]/g, '')) s = s.slice(0, i).replace(/[\s.:*]+$/, ''); else break;
   }
-  BIO_PASTE = null; closeModal();
-  computeAll(); touch(); renderForm();
-  toast('Bilan intégré : '+nC+' résultat'+(nC>1?'s':'')+' dans leur champ'+(nA ? ', '+nA+' dans « Autres analyses »' : ''));
+  return s.replace(/[\s.:*]+$/, '').replace(/^[\s.:*]+/, '').trim();
 }
-/* ---------- l'encart unique « Biologie » (13.3.0) : la zone où coller, la date du prélèvement, les résultats intégrés ---------- */
+/* le nom normalisé sans son qualificatif (n) et le gaz du sang qu'il désigne (q : 'gds' veineux, 'gaa' artériel, null) */
+function bioQual(nom){
+  const w = bioNorm(nom).split(' ').filter(Boolean);
+  const q = w.some(m=>BIO_QA.test(m)) ? 'gaa' : w.some(m=>BIO_QV.test(m)) ? 'gds' : null;
+  const r = w.filter(m=>!BIO_QA.test(m) && !BIO_QV.test(m));
+  return {n:(r.length ? r : w).join(' '), q:q};
+}
+function bioIdx(listes){
+  const M = new Map();
+  listes.forEach(L=>L.forEach(e=>[e.l, e.t].concat(BIO_SYN[e.k] || [], e.syn || []).forEach(x=>{ if(!x) return; const n = bioQual(x).n; if(n && !M.has(n)) M.set(n, e); })));
+  return M;
+}
+/* le paramètre d'un nom : le nom entier, sinon son début d'au moins deux mots (« DFG CKD-EPI H Créat > 80 » : DFG CKD-EPI) */
+function bioCherche(M, n){
+  if(M.has(n)) return M.get(n);
+  const w = n.split(' ');
+  for(let i = w.length-1; i >= 2; i--){ const p = w.slice(0, i).join(' '); if(M.has(p)) return M.get(p); }
+  return null;
+}
+/* un résultat chiffré, négatif compris (« Excès de base -3,3 ») : nombre ou texte « <0,6 » ; null sinon */
+function bioValeurX(t){
+  const v = bioValeur(t); if(v!=null) return v;
+  const m = /^-\s*(\d+(?:[.,]\d+)?)\s*([^\d.,].*)?$/.exec(String(t==null ? '' : t).replace(/ /g, ' ').trim());
+  return m && !/\d/.test(m[2] || '') ? -Number(m[1].replace(',', '.')) : null;
+}
+const bioNeg = v => typeof v==='number' && v < 0;
+const p2 = x => String(x).padStart(2, '0');
+function bioDateLue(x){
+  const t = String(x==null ? '' : x).trim();
+  let m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2}|\d{4})(?!\d)/.exec(t), y, mo, j;
+  if(m){ j = +m[1]; mo = +m[2]; y = +m[3]; if(y < 100) y += 2000; }
+  else { m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t); if(!m) return ''; y = +m[1]; mo = +m[2]; j = +m[3]; }
+  return (mo >= 1 && mo <= 12 && j >= 1 && j <= 31) ? y+'-'+p2(mo)+'-'+p2(j) : '';
+}
+function bioHeureLue(x){
+  const m = /(?:^|\s)(\d{1,2})\s*[:hH]\s*(\d{2})(?!\d)/.exec(String(x==null ? '' : x).trim());
+  return (m && +m[1] < 24 && +m[2] < 60) ? p2(m[1])+':'+m[2] : '';
+}
+const bioAuKey = (nom, u) => bioNorm(nom)+'|'+bioUnite(u).dim+'|'+String(u || '').replace(/\s+/g, '').toLowerCase();
+const bioEncNom = e => (e.k.indexOf('gds_')===0 ? 'gaz du sang veineux : ' : e.k.indexOf('gaa_')===0 ? 'gaz du sang artériel : ' : '')+e.l;
+const BIO_GRP = {gds:'Gaz du sang veineux', gaa:'Gaz du sang artériel', lab:'Biologie'};
+/* la lecture du collage : {cols:[{ci, date, h}], rows:[{nom, uTxt, vnTxt, quoi, e, g, motif, vn, cells:[{v, k} | null]}], sansDate} */
+function bioLire(txt, gazDef, defD, defH){
+  gazDef = gazDef==='gaa' ? 'gaa' : 'gds';
+  const rows = bioTSV(txt), n0 = r => bioNorm(r[0]);
+  const IX = {gds:bioIdx([BIO_GDS]), gaa:bioIdx([BIO_GAA]), lab:bioIdx([BIO_LAB, BIO_LAB2])};
+  const rD = rows.find(r=>/^date( heure| prelevement)?$/.test(n0(r)) && r.slice(1).some(c=>bioDateLue(c)));
+  const rH = rows.find(r=>/^heure( prelevement)?$/.test(n0(r)) && r.slice(1).some(c=>bioHeureLue(c)));
+  let cols = [];
+  if(rD) rD.forEach((c, i)=>{ if(i < 1) return; const j = bioDateLue(c); if(j) cols.push({ci:i, date:j, h:(rH && bioHeureLue(rH[i])) || bioHeureLue(String(c).trim().replace(/^\S+/, '')) || ''}); });
+  else cols = [{ci:3, date:defD || '', h:defH || ''}];
+  const out = [], vus = cols.map(()=>new Set());
+  let ctx = null;
+  rows.forEach(r=>{
+    if(r===rD || r===rH) return;
+    const brut = String(r[0]==null ? '' : r[0]).replace(/ /g, ' ').trim(); if(!brut) return;
+    const uTxt = String(r[1]==null ? '' : r[1]).replace(/ /g, ' ').trim(), vnTxt = String(r[2]==null ? '' : r[2]).replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+    const nom = bioNomPropre(brut, uTxt) || brut, Q = bioQual(nom);
+    const vals = cols.map(c=>{ const t = String(r[c.ci]==null ? '' : r[c.ci]).replace(/ /g, ' ').trim(); return {t:t, v:bioValeurX(t)}; });
+    const x = {nom:nom, uTxt:uTxt, vnTxt:vnTxt};
+    if(!vals.some(o=>o.v!=null)){
+      if(!uTxt && !vnTxt && r.slice(1).every(c=>!String(c==null ? '' : c).trim())){            // une ligne de titre : elle oriente les suivantes
+        ctx = /gaz|gds|gazometrie/.test(bioNorm(nom)) ? (Q.q || gazDef) : Q.q;
+        x.quoi = 'titre';
+      } else { x.quoi = 'ignore'; x.motif = vals.some(o=>o.t) ? 'résultat non chiffré' : 'aucun résultat'; }
+      out.push(x); return;
+    }
+    const n = Q.n, gazNom = Q.q || (/^(pao2|paco2|sao2)$/.test(n) ? 'gaa' : /^(pvo2|pvco2)$/.test(n) ? 'gds' : null);
+    let e = null, g;
+    if(gazNom){ e = bioCherche(IX[gazNom], n); g = gazNom; }
+    else if(ctx){ e = bioCherche(IX[ctx], n) || bioCherche(IX.lab, n); g = ctx; }
+    else { e = bioCherche(IX.lab, n) || bioCherche(IX[gazDef], n); g = 'lab'; }
+    const vn = bioVNparse(vnTxt);
+    let f = 1, motif = '';
+    if(e){
+      f = bioFacteur(uTxt, e.u);
+      if(f==null){ motif = 'unité '+uTxt+' différente de '+(e.u || '« sans unité »')+' attendue pour '+bioEncNom(e)+' (pas de conversion sans masse molaire)'; e = null; }
+      else if(!uTxt && !bioUniteOK(e, vn)){ motif = 'unité absente et VN d’un autre ordre que '+(e.u || 'celle attendue')+' ('+bioEncNom(e)+')'; e = null; }
+    } else motif = gazNom ? 'mesure du gaz du sang '+(gazNom==='gaa' ? 'artériel' : 'veineux')+' sans champ dédié' : 'analyse non reconnue';
+    if(e){ g = e.k.slice(0, 3); x.e = e; x.f = f; x.vn = vn ? bioConvVN(vn, f) : null; if(f!==1) motif = 'converti de '+uTxt+' en '+e.u; else if(vnTxt && !vn) motif = 'VN du laboratoire illisibles'; }
+    x.g = g; x.motif = motif; x.quoi = e ? 'champ' : 'autre';
+    x.cells = vals.map((o, i)=>{
+      if(o.v==null) return null;
+      if(e && !bioNeg(o.v) && !vus[i].has(e.k)){ vus[i].add(e.k); return {v:bioConvV(o.v, f), k:e.k, brut:o.t}; }
+      if(e) x.dbl = 1;
+      return {v:o.v, brut:o.t};
+    });
+    if(x.dbl) x.motif = (x.motif ? x.motif+' ; ' : '')+'déjà rempli plus haut pour ce prélèvement : la valeur va dans « Autres analyses »';
+    out.push(x);
+  });
+  /* une colonne qui n'a, parmi ses résultats reconnus, que du gaz du sang (veineux ou artériel) est un gaz du sang : ses analyses non reconnues et non
+     qualifiées (« Débit oxygène », « ET CO2 ») vont dans les autres analyses de ce gaz du sang plutôt que dans celles de la biologie */
+  cols.forEach((c, i)=>{
+    const G = new Set(); out.forEach(x=>{ if(x.cells && x.cells[i] && x.cells[i].k) G.add(x.cells[i].k.slice(0, 3)); });
+    c.g = (G.size===1 && !G.has('lab')) ? [...G][0] : null;
+    if(c.g) out.forEach(x=>{ const z = x.cells && x.cells[i]; if(z && !z.k && x.g==='lab') z.g = c.g; });
+  });
+  return {cols:cols, rows:out, sansDate:!rD, larg:rows.reduce((m, r)=>Math.max(m, r.length), 0)};
+}
+/* ---------- les prélèvements de la fiche ---------- */
+const bioId = () => 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2, 6);
+const bioPv = (p, k) => p && p.v && p.v[k]!=null && p.v[k]!=='';
+const bioWhen = p => (p.date || '0000-00-00')+'T'+(p.h || '00:00');
+const bioTri = P => P.slice().sort((a, b)=>bioWhen(b).localeCompare(bioWhen(a)));
+const bioAuLigne = a => a.nom+' : '+decShow(a.v)+(a.u ? ' '+String(a.u).replace(/[()]/g, ' ').trim() : '')+(a.vn ? ' (VN '+String(a.vn).replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()+')' : '');
+const BIO_GROUPES = () => [['gds', BIO_GDS], ['gaa', BIO_GAA], ['lab', BIO_LAB.concat(BIO_LAB2)]];
+/* une fiche d'avant 13.4.0 : ses résultats deviennent des prélèvements (un par encart, à sa date ; même date et heure : un seul) */
+function bioMigrer(d){
+  if(Array.isArray(d.bio_prel)) return;
+  const P = [], get = (date, h) => { let p = P.find(q=>q.date===date && q.h===h); if(!p){ p = {id:bioId(), date:date, h:h, v:{}, vn:{}, a:[]}; P.push(p); } return p; };
+  BIO_GROUPES().forEach(G=>{
+    const g = G[0], L = G[1].filter(e=>{ const v = d[e.k]; return v!=null && v!=='' && !((e.k==='lab_hb' || e.k==='lab_ht') && v===d[e.k+'_auto']); });
+    const au = g==='lab' ? bioAutresLire(d.lab_autres) : [];
+    if(!L.length && !au.length) return;
+    const p = get(d[g+'_date'] || d.date_ex || '', d[g+'_h'] || d.heure_ex || '');
+    L.forEach(e=>{ p.v[e.k] = d[e.k]; if(d.bio_vnlab && d.bio_vnlab[e.k]) p.vn[e.k] = d.bio_vnlab[e.k]; });
+    au.forEach(x=>p.a.push({n:bioAuKey(x.nom, x.u), nom:x.nom, u:x.u, vn:x.vn, v:x.v, g:'lab'}));
+  });
+  if(P.length) d.bio_prel = P;
+}
+/* les champs de la fiche reprennent, par encart, le prélèvement le plus récent qui en porte ; bio_bilans : le texte de tous */
+function bioMiroir(d){
+  const P = (d.bio_prel || []).filter(p=>p && typeof p==='object');
+  P.forEach(p=>{ p.v = p.v || {}; p.vn = p.vn || {}; p.a = Array.isArray(p.a) ? p.a : []; });
+  const T = bioTri(P), vnl = {}, au = [];
+  BIO_GROUPES().forEach(G=>{
+    const g = G[0], L = G[1];
+    L.forEach(e=>{ delete d[e.k]; delete d[e.k+'_auto']; });
+    ['_date', '_h'].forEach(s=>{ delete d[g+s]; delete d[g+s+'_auto']; });
+    const p = T.find(q=>L.some(e=>bioPv(q, e.k)) || q.a.some(a=>(a.g || 'lab')===g));
+    if(!p) return;
+    L.forEach(e=>{ if(bioPv(p, e.k)){ d[e.k] = p.v[e.k]; if(p.vn[e.k]) vnl[e.k] = p.vn[e.k]; } });
+    if(p.date) d[g+'_date'] = p.date;
+    if(p.h) d[g+'_h'] = p.h;
+    p.a.filter(a=>(a.g || 'lab')===g).forEach(a=>au.push(a));
+  });
+  if(Object.keys(vnl).length) d.bio_vnlab = vnl; else delete d.bio_vnlab;
+  if(au.length) d.lab_autres = au.map(bioAuLigne).join('\n'); else delete d.lab_autres;
+  const txt = bioTri(P).reverse().map(p=>{
+    const it = [];
+    BIO_GROUPES().forEach(G=>{
+      const x = [];
+      G[1].forEach(e=>{ if(bioPv(p, e.k)) x.push((e.t || e.l)+' '+decShow(p.v[e.k])+(e.u ? ' '+e.u : '')); });
+      p.a.filter(a=>(a.g || 'lab')===G[0]).forEach(a=>x.push(bioAuLigne(a).replace(' : ', ' ')));
+      if(x.length) it.push(BIO_GRP[G[0]]+' : '+x.join(' ; '));
+    });
+    return it.length ? ((p.date ? frDate(p.date) : 'date non précisée')+(p.h ? ' '+p.h : '')+' — '+it.join(' | ')) : '';
+  }).filter(Boolean);
+  if(txt.length) d.bio_bilans = txt.join('\n'); else delete d.bio_bilans;
+  if(!P.length) delete d.bio_prel; else d.bio_prel = P;
+}
+let BIO_GAZ = 'gds', BIO_RAP = null;
+try{ if(localStorage.getItem('adp_bio_gaz')==='gaa') BIO_GAZ = 'gaa'; }catch(e){}
+function bioGazDef(g){ BIO_GAZ = g==='gaa' ? 'gaa' : 'gds'; try{ localStorage.setItem('adp_bio_gaz', BIO_GAZ); }catch(e){} }
+/* le collage : intégré directement ; un prélèvement de même date et même heure qu'un prélèvement de la fiche le complète (ses valeurs remplacent les anciennes) */
+function bioIntegrer(txt){
+  if(!REC || REC._attenteCadre){ toast('Ouvrez d’abord une fiche'); return; }
+  const d = REC.d, R = bioLire(txt, BIO_GAZ, d.date_ex || '', d.heure_ex || '');
+  const nV = R.rows.reduce((s, x)=>s+(x.cells || []).filter(Boolean).length, 0);
+  if(!nV){
+    BIO_RAP = {R:R, quand:new Date(), vide:1}; renderForm();
+    toast(R.larg < 4 ? 'Rien à intégrer : collez au moins quatre colonnes (analyse, unité, VN, résultat)' : 'Rien à intégrer : aucun résultat chiffré');
+    return;
+  }
+  bioMigrer(d);
+  const P = Array.isArray(d.bio_prel) ? d.bio_prel : (d.bio_prel = []);
+  const cible = R.cols.map(c=>{
+    let p = P.find(q=>q.date===c.date && q.h===c.h);
+    if(!p){ p = {id:bioId(), date:c.date, h:c.h, v:{}, vn:{}, a:[]}; P.push(p); c.neuf = 1; }
+    return p;
+  });
+  let nC = 0, nA = 0;
+  R.rows.forEach(x=>(x.cells || []).forEach((c, i)=>{
+    if(!c) return;
+    const p = cible[i]; p.v = p.v || {}; p.vn = p.vn || {}; p.a = Array.isArray(p.a) ? p.a : [];
+    if(c.k){ p.v[c.k] = c.v; if(x.vn) p.vn[c.k] = x.vn.vn; else delete p.vn[c.k]; nC++; return; }
+    const it = {n:bioAuKey(x.nom, x.uTxt), nom:x.nom, u:x.uTxt, vn:x.vnTxt, v:c.v, g:c.g || x.g || 'lab'};
+    const j = p.a.findIndex(a=>a.n===it.n && (a.g || 'lab')===it.g);
+    if(j >= 0) p.a[j] = it; else p.a.push(it);
+    nA++;
+  }));
+  /* un prélèvement créé par ce collage et resté vide (colonne datée sans résultat chiffré) ne reste pas */
+  d.bio_prel = P.filter(p=>Object.keys(p.v || {}).length || (p.a || []).length);
+  BIO_RAP = {R:R, quand:new Date(), nC:nC, nA:nA, fiche:REC.id};
+  computeAll(); touch(); renderForm();
+  const nP = R.cols.filter((c, i)=>R.rows.some(x=>x.cells && x.cells[i])).length;
+  toast(nP+' prélèvement'+(nP>1?'s':'')+' intégré'+(nP>1?'s':'')+' : '+nC+' résultat'+(nC>1?'s':'')+' dans leur champ'+(nA ? ', '+nA+' dans « Autres analyses »' : ''));
+}
+/* ---------- l'encart unique « Biologie » ---------- */
 const BIO_TOUS = () => [['Gaz du sang veineux', BIO_GDS], ['Gaz du sang artériel', BIO_GAA], ['Biologie', BIO_LAB.concat(BIO_LAB2)]];
 function bioCount(d){
+  if(Array.isArray(d.bio_prel)) return d.bio_prel.reduce((s, p)=>s+Object.keys(p.v || {}).length+(p.a || []).length, 0);
   let n = 0; BIO_TOUS().forEach(g=>g[1].forEach(e=>{ const v = d[e.k]; if(v!=null && v!=='') n++; }));
   return n + bioAutresLire(d.lab_autres).length;
 }
-function bioBlock(){
-  const d = REC.d, sx = bioSexe();
-  let h = '<div class="note" style="margin:0 0 8px">Dans Excel, sélectionnez les lignes du bilan sur quatre colonnes — <b>A</b> analyse, <b>B</b> unité, <b>C</b> valeurs normales du laboratoire, <b>D</b> résultat — '+
-    'Ctrl+C, puis <b>Ctrl+V dans la zone ci-dessous</b>. Un aperçu montre ce qui sera intégré. Les lignes au résultat vide ou non chiffré sont ignorées.</div>'+
-    '<textarea id="bio_zone" rows="2" style="width:100%;min-height:48px;resize:vertical" placeholder="Ctrl+V ici : le bilan copié dans Excel (4 colonnes)" '+
-    'onpaste="setTimeout(()=>{ const t=this.value; this.value=\'\'; bioPasteShow(t); },0)"></textarea>'+
-    '<div style="margin:8px 0">'+embedHTML(['lab_date', 'lab_h'], '', true)+'</div>';
-  let rows = '';
-  BIO_TOUS().forEach(g=>{
-    const L = g[1].filter(e=>{ const v = d[e.k]; return v!=null && v!=='' && !((e.k==='lab_hb' || e.k==='lab_ht') && v===d[e.k+'_auto']); });
-    if(!L.length) return;
-    rows += '<tr><th colspan="5" style="text-align:left">'+esc(g[0])+'</th></tr>'+L.map(e=>{
-      const ee = bioEff(e, d), v = d[e.k], ab = bioAbn(ee, v, sx);
-      return '<tr><td>'+esc(e.l)+'</td><td>'+esc(e.u || '')+'</td><td>'+esc(ee.labo ? ee.vn : bioVNtxt(e, sx))+'</td>'+
-        '<td><input id="i_'+e.k+'" class="bio'+(ab ? ' bioab' : '')+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="'+esc(decShow(v))+'" oninput="setDec(\''+e.k+'\',this)" onblur="decBlur(\''+e.k+'\',this)"></td>'+
-        '<td><button type="button" class="clr" title="Retirer ce résultat" onclick="bioRetirer(\''+e.k+'\')">&#10006;</button></td></tr>';
-    }).join('');
-  });
-  h += rows ? '<div style="overflow-x:auto"><table class="af-t bio1" style="width:100%"><tr><th>Analyse</th><th>Unité</th><th>VN</th><th>Résultat</th><th></th></tr>'+rows+'</table></div>'
-            : '<div style="color:#8a94a3;font-size:12.5px;margin:4px 0">Aucun résultat intégré.</div>';
-  h += '<div style="margin-top:8px">'+embedHTML(['lab_autres'], '', true)+'</div>';
-  if(rows || String(d.lab_autres || '').trim()) h += '<div style="margin-top:6px"><button type="button" class="mini" onclick="bioToutEffacer()">Effacer tous les résultats de cette fiche</button></div>';
-  return h;
+const bioP = id => ((REC && REC.d.bio_prel) || []).find(p=>p.id===id);
+/* une cellule du tableau : un résultat (k : clé du champ) */
+function bioCell(id, k, el){
+  const p = bioP(id); if(!p) return;
+  const r = decParse(el.value); el.classList.toggle('bad', !!r.faux); if(r.faux) return;
+  p.v = p.v || {};
+  if(r.vide) delete p.v[k]; else p.v[k] = r.v;
+  const e = BIO_TOUS().reduce((m, g)=>m || g[1].find(x=>x.k===k), null);
+  el.classList.toggle('bioab', !!(!r.vide && e && bioAbn(bioEffP(e, p), r.v, bioSexe())));
+  touch(); softRefresh();
 }
-function bioRetirer(k){
-  delete REC.d[k];
-  if(REC.d.bio_vnlab){ delete REC.d.bio_vnlab[k]; if(!Object.keys(REC.d.bio_vnlab).length) delete REC.d.bio_vnlab; }
+/* une autre analyse saisie dans une colonne où elle manquait */
+function bioCellAu(id, n, g, el){
+  const p = bioP(id); if(!p) return;
+  const t = String(el.value).trim(), v = t==='' ? null : bioValeurX(t);
+  el.classList.toggle('bad', t!=='' && v==null); if(t!=='' && v==null) return;
+  const ref = bioRowsAutres().find(r=>r.n===n && r.g===g) || {};
+  const j = p.a.findIndex(a=>a.n===n && (a.g || 'lab')===g);
+  if(v==null){ if(j >= 0) p.a.splice(j, 1); }
+  else if(j >= 0) p.a[j].v = v;
+  else p.a.push({n:n, nom:ref.nom || n, u:ref.u || '', vn:ref.vn || '', v:v, g:g});
+  const q = bioVNparse(ref.vn); el.classList.toggle('bioab', !!(v!=null && q && bioAbn(q, v, bioSexe())));
+  touch(); softRefresh();
+}
+function bioCellFin(el){ if(el.classList.contains('bad')){ toast('Valeur numérique attendue : virgule ou point, « < » ou « > » accepté devant'); } }
+/* les VN d'un paramètre pour un prélèvement : celles du laboratoire collées avec lui, sinon celles de l'application */
+const bioEffP = (e, p) => bioEff(e, {bio_vnlab:p.vn || {}});
+function bioPrelDate(id, quoi, val){
+  const p = bioP(id); if(!p) return;
+  if(quoi==='date') p.date = val || ''; else p.h = val || '';
+  computeAll(); touch(); renderForm();
+}
+function bioPrelSuppr(id){
+  const p = bioP(id); if(!p) return;
+  if(!confirm('Supprimer le prélèvement du '+(p.date ? frDate(p.date) : '(date non précisée)')+(p.h ? ' à '+p.h : '')+' et tous ses résultats ?')) return;
+  REC.d.bio_prel = REC.d.bio_prel.filter(q=>q!==p);
+  computeAll(); touch(); renderForm();
+}
+function bioPrelAjout(){
+  const d = REC.d; bioMigrer(d);
+  const P = Array.isArray(d.bio_prel) ? d.bio_prel : (d.bio_prel = []);
+  P.push({id:bioId(), date:d.date_ex || '', h:'', v:{}, vn:{}, a:[]});
+  computeAll(); touch(); renderForm();
+}
+function bioLigneSuppr(k){
+  const P = REC.d.bio_prel || [];
+  if(k.indexOf('a:')===0){ const n = k.slice(2).split('§'); P.forEach(p=>{ p.a = (p.a || []).filter(a=>!(a.n===n[0] && (a.g || 'lab')===n[1])); }); }
+  else P.forEach(p=>{ if(p.v) delete p.v[k]; if(p.vn) delete p.vn[k]; });
   computeAll(); touch(); renderForm();
 }
 function bioToutEffacer(){
-  if(!confirm('Effacer tous les résultats biologiques de cette fiche (gaz du sang, biologie, autres analyses) ?')) return;
-  BIO_TOUS().forEach(g=>g[1].forEach(e=>{ delete REC.d[e.k]; }));
-  delete REC.d.bio_vnlab; delete REC.d.lab_autres;
+  if(!confirm('Effacer tous les résultats biologiques de cette fiche (tous les prélèvements, gaz du sang, biologie, autres analyses) ?')) return;
+  const d = REC.d;
+  BIO_TOUS().forEach(g=>g[1].forEach(e=>{ delete d[e.k]; delete d[e.k+'_auto']; }));
+  delete d.bio_vnlab; delete d.lab_autres; delete d.bio_bilans;
+  d.bio_prel = [];
   computeAll(); touch(); renderForm();
+}
+/* les autres analyses de la fiche, une ligne par nom + unité et par encart, dans l'ordre d'apparition */
+function bioRowsAutres(){
+  const R = [];
+  (REC.d.bio_prel || []).forEach(p=>(p.a || []).forEach(a=>{ const g = a.g || 'lab'; if(!R.some(r=>r.n===a.n && r.g===g)) R.push({n:a.n, g:g, nom:a.nom, u:a.u, vn:a.vn}); }));
+  return R;
+}
+function bioRapportHTML(){
+  const B = BIO_RAP; if(!B || (B.fiche && B.fiche!==REC.id)) return '';
+  const R = B.R, col = R.cols.map(c=>(c.date ? frDate(c.date) : '?')+(c.h ? ' '+c.h : ''));
+  const st = {champ:'#2e7d32', autre:'#8a5a00', ignore:'#8a94a3', titre:'#8a94a3'};
+  const lignes = R.rows.filter(x=>x.quoi!=='titre');
+  const nI = lignes.filter(x=>x.quoi==='ignore').length;
+  const grp = x => ((x.cells || []).find(c=>c && c.g) || {}).g || x.g;
+  const dest = x => x.quoi==='champ' ? esc(bioEncNom(x.e))+(x.dbl ? ' (et « Autres analyses »)' : '') : x.quoi==='autre' ? 'Autres analyses'+(grp(x) && grp(x)!=='lab' ? ' ('+esc(BIO_GRP[grp(x)].toLowerCase())+')' : '') : 'ignorée';
+  let h = '<details class="biorap" style="margin:8px 0"'+(B.vide ? ' open' : '')+'><summary style="cursor:pointer"><b>Dernière intégration</b> : '+
+    (B.vide ? 'aucun résultat chiffré' : R.cols.length+' colonne'+(R.cols.length>1?'s':'')+' de résultats ('+esc(col.join(' ; '))+'), '+B.nC+' dans leur champ, '+B.nA+' dans « Autres analyses », '+nI+' ligne'+(nI>1?'s':'')+' ignorée'+(nI>1?'s':''))+'</summary>';
+  if(R.sansDate) h += '<div class="note" style="margin:6px 0">Pas de ligne « Date » en tête : seule la colonne D est lue, datée de la fiche. Pour plusieurs prélèvements, copiez aussi les lignes « Date » et « Heure ».</div>';
+  h += '<div style="overflow-x:auto"><table class="af-t" style="width:100%;font-size:12.5px"><tr><th>Analyse (A)</th><th>Unité (B)</th><th>VN (C)</th>'+col.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Intégrée dans</th></tr>'+
+    lignes.map(x=>'<tr style="color:'+(x.quoi==='ignore' ? st.ignore : 'inherit')+'"><td>'+esc(x.nom)+'</td><td>'+esc(x.uTxt)+'</td><td>'+esc(x.vnTxt)+'</td>'+
+      R.cols.map((c, i)=>'<td>'+(x.cells && x.cells[i] ? esc(decShow(x.cells[i].v))+(x.cells[i].k ? '' : ' <small style="color:#8a5a00">(autres)</small>') : '')+'</td>').join('')+
+      '<td><b style="color:'+st[x.quoi]+'">'+dest(x)+'</b>'+(x.motif ? '<br><small>'+esc(x.motif)+'</small>' : '')+'</td></tr>').join('')+'</table></div></details>';
+  return h;
+}
+function bioBlock(){
+  const d = REC.d, sx = bioSexe();
+  if(!Array.isArray(d.bio_prel) && bioCount(d)) bioMigrer(d);
+  const P = bioTri((d.bio_prel || []).filter(p=>p && typeof p==='object'));
+  let h = '<div class="note" style="margin:0 0 8px">Dans Excel, sélectionnez le bilan — colonne <b>A</b> analyse, <b>B</b> unité, <b>C</b> valeurs normales du laboratoire, <b>D</b> et suivantes les résultats, '+
+    '<b>une colonne par prélèvement</b>, avec les lignes « Date » et « Heure » en tête — Ctrl+C, puis <b>Ctrl+V dans la zone ci-dessous</b>. Tout est intégré directement et reste modifiable ; '+
+    'les lignes au résultat vide ou non chiffré sont ignorées.</div>'+
+    '<textarea id="bio_zone" rows="2" style="width:100%;min-height:48px;resize:vertical" placeholder="Ctrl+V ici : le bilan copié dans Excel" '+
+    'onpaste="setTimeout(()=>{ const t=this.value; this.value=\'\'; bioIntegrer(t); },0)"></textarea>'+
+    '<div style="margin:6px 0;font-size:13px">Gaz du sang dont le nom ne précise pas veineux ou artériel : '+['gds','gaa'].map(g=>'<label style="margin-left:6px;white-space:nowrap"><input type="radio" name="bio_gz" '+(BIO_GAZ===g ? 'checked' : '')+' onchange="bioGazDef(\''+g+'\')"> '+(g==='gds' ? 'veineux' : 'artériel')+'</label>').join('')+'</div>';
+  h += bioRapportHTML();
+  if(!P.length) return h+'<div style="color:#8a94a3;font-size:12.5px;margin:4px 0">Aucun résultat intégré.</div>';
+  const inp = (id, k, v, ab, on) => '<input class="bio bioc'+(ab ? ' bioab' : '')+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" style="width:70px" value="'+esc(v==null ? '' : decShow(v))+'" '+
+    'data-p="'+esc(id)+'" data-k="'+esc(k)+'" oninput="'+on+'" onblur="bioCellFin(this)">';
+  const AU = bioRowsAutres();
+  let rows = '';
+  [['gds', BIO_GDS], ['gaa', BIO_GAA], ['lab', BIO_LAB.concat(BIO_LAB2)]].forEach(G=>{
+    const g = G[0], L = G[1].filter(e=>P.some(p=>bioPv(p, e.k))), A = AU.filter(r=>r.g===g);
+    if(!L.length && !A.length) return;
+    rows += '<tr><th colspan="'+(4+P.length)+'" style="text-align:left;background:#eef2f7">'+esc(BIO_GRP[g])+'</th></tr>';
+    rows += L.map(e=>{
+      const pr = P.find(p=>bioPv(p, e.k) && p.vn[e.k]), vn = pr ? bioEffP(e, pr).vn : bioVNtxt(e, sx);
+      return '<tr><td>'+esc(e.l)+'</td><td>'+esc(e.u || '')+'</td><td>'+esc(vn)+'</td>'+P.map(p=>{
+        const v = p.v[e.k], ab = bioPv(p, e.k) && bioAbn(bioEffP(e, p), v, sx);
+        return '<td>'+inp(p.id, e.k, v, ab, 'bioCell(\''+p.id+'\',\''+e.k+'\',this)')+'</td>';
+      }).join('')+'<td><button type="button" class="clr" title="Retirer cette analyse de tous les prélèvements" onclick="bioLigneSuppr(\''+e.k+'\')">&#10006;</button></td></tr>';
+    }).join('');
+    rows += A.map(r=>{
+      const q = bioVNparse(r.vn), key = r.n+'§'+r.g;
+      return '<tr><td>'+esc(r.nom)+' <small style="color:#8a5a00">(autre)</small></td><td>'+esc(r.u || '')+'</td><td>'+esc(r.vn || '')+'</td>'+P.map(p=>{
+        const a = (p.a || []).find(x=>x.n===r.n && (x.g || 'lab')===r.g), v = a ? a.v : null, ab = a && q && bioAbn(q, v, sx);
+        return '<td>'+inp(p.id, 'a:'+key, v, ab, 'bioCellAu(\''+p.id+'\','+esc(JSON.stringify(r.n)).replace(/'/g, '&#39;')+',\''+r.g+'\',this)')+'</td>';
+      }).join('')+'<td><button type="button" class="clr" title="Retirer cette analyse de tous les prélèvements" onclick="bioLigneSuppr('+esc(JSON.stringify('a:'+key)).replace(/'/g, '&#39;')+')">&#10006;</button></td></tr>';
+    }).join('');
+  });
+  const ent = P.map(p=>'<th style="min-width:118px">'+
+    '<input type="date" value="'+esc(p.date || '')+'" style="width:100%" title="Date du prélèvement" onchange="bioPrelDate(\''+p.id+'\',\'date\',this.value)">'+
+    '<div style="display:flex;gap:4px;margin-top:2px"><input type="time" value="'+esc(p.h || '')+'" style="flex:1;min-width:0" title="Heure du prélèvement" onchange="bioPrelDate(\''+p.id+'\',\'h\',this.value)">'+
+    '<button type="button" class="clr" title="Supprimer ce prélèvement" onclick="bioPrelSuppr(\''+p.id+'\')">&#10006;</button></div></th>').join('');
+  h += '<div style="overflow-x:auto"><table class="af-t bio1" style="width:100%"><tr><th>Analyse</th><th>Unité</th><th>VN</th>'+ent+'<th></th></tr>'+
+    (rows || '<tr><td colspan="'+(4+P.length)+'" style="color:#8a94a3">Aucun résultat : collez un bilan, ou saisissez les valeurs après avoir collé une première fois.</td></tr>')+'</table></div>';
+  h += '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="mini" onclick="bioPrelAjout()">Ajouter une colonne (prélèvement saisi à la main)</button><button type="button" class="mini" onclick="bioToutEffacer()">Effacer tous les résultats de cette fiche</button></div>';
+  return h;
+}
+/* « Autres analyses » : une ligne par analyse, « Nom : valeur unité (VN …) » ; lecture et écriture */
+function bioAutresLire(t){
+  return String(t || '').split(/\n/).map(l=>{
+    const m = /^\s*(.+?)\s*:\s*([<>]?\s*-?\s*\d[\d ]*(?:[.,]\d+)?|[<>]?\s*[.,]\d+)\s*([^()]*?)\s*(?:\(\s*VN\s*:?\s*([^)]*)\))?\s*$/.exec(l);
+    return m ? {nom:m[1], v:m[2].replace(/\s+/g, ''), u:(m[3] || '').trim(), vn:(m[4] || '').trim(), n:bioNorm(m[1])} : null;
+  }).filter(Boolean);
 }
 const bioFields = (pre, L) => [
   {k:pre+'_date', l:'Date du prélèvement',  t:'date', nofill:1},
@@ -3454,13 +3660,18 @@ const SPEC = [
  f:BIO_LAB2.map(e=>({k:e.k, l:e.l, t:'num', dec:1, unit:e.u, nofill:1, bio:e, depFn:()=>REC.d[e.k]!=null && REC.d[e.k]!==''})).concat([
   {k:'lab_autres', l:'Autres analyses', dl:'Biologie - autres analyses (une ligne par analyse : nom : valeur (VN du laboratoire))', t:'area', wide:1, full:1, nofill:1,
    hint:'Les analyses collées depuis Excel que l’application ne range pas dans un champ (non reconnues, ou VN du laboratoire dans une autre unité). Une ligne « Nom : valeur (VN …) », modifiable ; reprises dans le compte rendu et le CRH.'}])},
-/* 13.3.0 : l'encart unique de biologie : on y colle le bilan copié dans Excel (A analyse, B unité, C VN, D résultat), voir bioPlan et bioBlock */
+/* 13.3.0 : l'encart unique de biologie : on y colle le bilan copié dans Excel (A analyse, B unité, C VN, D et suivantes les résultats, une colonne par
+   prélèvement depuis 13.4.0), voir bioLire, bioIntegrer et bioBlock */
 {id:'bio_one', t:'Biologie (gaz du sang et bilan)', cols:1, page:5, before:'examens', noghost:1, bio:1, tail:()=>bioBlock(), f:[]},
 /* 13.1.0 : consultation initiale unique, qui vaut sortie (case affichée sous « Type de consultation », embedded) ; en fin de SPEC, les colonnes existantes ne bougent pas */
 {id:'cons_unique_s', t:'Consultation unique', cols:1, page:1, noghost:1, embedded:1, when:()=>false, f:[
   {k:'cons_unique', l:'Consultation unique', dl:'Consultation initiale unique valant sortie (1 = oui)', t:'check',
    cl:'Consultation unique : pas de suivi prévu, elle vaut consultation de sortie', full:1, nofill:1,
    hint:'Pour un patient vu une seule fois (pas de recompression ou de suivi à venir). La partie sortie s’ouvre en fin de fiche (séquelles et arrêt de travail, examens à prévoir, aptitude, compte rendu d’hospitalisation). Comme après une consultation de sortie, le patient quitte les « patients en cours » à minuit (sauf orientation en hospitalisation de jour). Une fiche plus récente du même dossier annule l’effet de la case.'}
+]},
+/* 13.4.0 : biologie, tous les prélèvements de la fiche (une ligne par prélèvement, date et heure puis les résultats) ; calculé d'après bio_prel, en fin de SPEC */
+{id:'bio_prels', t:'Biologie : prélèvements', cols:1, page:5, noghost:1, embedded:1, when:()=>false, f:[
+  {k:'bio_bilans', l:'Bilans biologiques', dl:'Biologie - tous les prelevements de la fiche (une ligne par prelevement : date heure - encart : analyse valeur unite ; ... | encart suivant)', t:'area', full:1, nofill:1}
 ]}
 ];
 
@@ -5505,6 +5716,9 @@ function decBlur(k, el){
    modifiables ; l'Hb et l'Ht du bilan reprennent celles du gaz du sang du MÊME JOUR tant qu'on ne les a pas saisies soi-même (même mécanique
    que les autres valeurs proposées : voir autoSync). */
 function bioCalc(d){
+  /* 13.4.0 : les résultats sont tenus par prélèvement (bio_prel) ; les champs en sont le reflet (bioMiroir). Une fiche plus ancienne y passe à son ouverture. */
+  bioMigrer(d);
+  if(Array.isArray(d.bio_prel)){ bioMiroir(d); return; }
   const some = L => L.some(e=>d[e.k]!=null && d[e.k]!=='');
   const hasG = some(BIO_GDS), jourG = d.gds_date || (hasG ? d.date_ex : null), jourL = d.lab_date || d.date_ex;
   const meme = !!jourG && !!jourL && jourG === jourL;
@@ -8412,6 +8626,32 @@ function bioFichesSynth(){
   const cur = stamp(REC);
   return DB.filter(f=>f.d.dossier===doss && f.id!==REC.id && stamp(f) <= cur).concat([REC]);
 }
+/* 13.4.0 : les fiches vues comme une suite de prélèvements. Chaque prélèvement d'une fiche (bio_prel) devient une pseudo-fiche datée de lui ; une fiche
+   d'avant 13.4.0 jamais rouverte reste telle quelle. Un même prélèvement (même date et même heure) collé sur plusieurs fiches du dossier ne fait qu'une
+   colonne : les valeurs de la fiche la plus récente l'emportent. Les autres analyses d'une pseudo-fiche sont dans _autres ({n, nom, u, vn, v, g}). */
+function bioVirt(fiches){
+  const out = [], M = new Map();
+  fiches.slice().sort((a, b)=>stamp(a).localeCompare(stamp(b))).forEach(f=>{
+    const d = f.d || {};
+    if(!Array.isArray(d.bio_prel)){ out.push(f); return; }
+    d.bio_prel.forEach(p=>{
+      if(!p || typeof p!=='object') return;
+      const key = (p.date || '')+'|'+(p.h || '');
+      let x = M.get(key);
+      if(!x){
+        x = {id:f.id, created:f.created, d:{sexe:d.sexe, dossier:d.dossier, date_ex:p.date || '', heure_ex:p.h || '', bio_vnlab:{}, _autres:[]}};
+        ['gds', 'gaa', 'lab'].forEach(g=>{ x.d[g+'_date'] = x.d.date_ex; x.d[g+'_h'] = x.d.heure_ex; });
+        M.set(key, x); out.push(x);
+      }
+      Object.assign(x.d, p.v || {}); Object.assign(x.d.bio_vnlab, p.vn || {});
+      (p.a || []).forEach(a=>{ const j = x.d._autres.findIndex(b=>b.n===a.n && (b.g || 'lab')===(a.g || 'lab')); if(j >= 0) x.d._autres[j] = a; else x.d._autres.push(a); });
+    });
+  });
+  return out;
+}
+/* les autres analyses d'une fiche (ou pseudo-fiche) pour un encart g ('gds', 'gaa', 'lab') : {n, nom, v, u, vn} */
+const bioAu = (d, g) => Array.isArray(d._autres) ? d._autres.filter(a=>(a.g || 'lab')===g).map(a=>({n:a.n, nom:a.nom, v:a.v, u:a.u || '', vn:a.vn || ''}))
+  : g==='lab' ? bioAutresLire(d.lab_autres).map(x=>Object.assign(x, {n:bioAuKey(x.nom, x.u)})) : [];
 /* les prélèvements d'un type (pre : 'gds' ou 'lab'), du plus récent au plus ancien. Une Hb ou une Ht du bilan reprise du gaz du sang et jamais
    retouchée ne fait pas à elle seule un prélèvement : elle figure déjà dans le tableau du gaz du sang. */
 function bioCols(fiches, pre, L, extra){
@@ -8426,11 +8666,11 @@ function bioCols(fiches, pre, L, extra){
 }
 /* un tableau : {html, lines, data} ; null s'il n'y a aucune valeur. data : le même tableau en données (titre, colonnes, lignes de cellules
    {t, ab}) pour la copie au format RTF. Les VN et le gras rouge suivent le sexe de la fiche (bioSexe). */
-function bioTable(titre, L, C, autres){
+function bioTable(titre, L, C, grp){
   const R = L.filter(e=>C.some(c=>{ const v = c.d[e.k]; return v!=null && v!==''; }));
   /* autres analyses (import Excel) : une ligne par nom, dans l'ordre d'apparition ; la valeur et les VN de chaque prélèvement */
   const AU = [];
-  if(autres) C.forEach(c=>bioAutresLire(c.d.lab_autres).forEach(x=>{ if(!AU.some(a=>a.n===x.n)) AU.push({n:x.n, nom:x.nom}); }));
+  if(grp) C.forEach(c=>bioAu(c.d, grp).forEach(x=>{ if(!AU.some(a=>a.n===x.n)) AU.push({n:x.n, nom:x.nom}); }));
   if(!R.length && !AU.length) return null;
   const sx = bioSexe(), clean = TXT.clean, cell = (c, e) => { const v = c.d[e.k]; return (v==null || v==='') ? '' : decShow(v); };
   const ent = C.map(c=>({j:c.jour ? frDate(c.jour) : '', h:c.hm}));
@@ -8450,8 +8690,9 @@ function bioTable(titre, L, C, autres){
     data.rows.push([{t:lab}, {t:vn}, {t:u}].concat(cs));
   });
   AU.forEach(a=>{
-    const par = C.map(c=>bioAutresLire(c.d.lab_autres).find(x=>x.n===a.n) || null);
-    const vnx = (par.find(x=>x && x.vn) || {}).vn || '', lab = clean(a.nom), vn = clean(vnx), ux = clean((par.find(x=>x && x.u) || {}).u || '');
+    const par = C.map(c=>bioAu(c.d, grp).find(x=>x.n===a.n) || null);
+    /* le nom tel que le laboratoire l'écrit (TXT.clean développerait « T°C » en « température C ») */
+    const vnx = (par.find(x=>x && x.vn) || {}).vn || '', lab = String(a.nom || '').trim(), vn = clean(vnx), ux = clean((par.find(x=>x && x.u) || {}).u || '');
     const cs = par.map(x=>{ if(!x) return {t:'', ab:false}; const q = bioVNparse(x.vn); return {t:decShow(x.v), ab:!!(q && bioAbn(q, x.v, sx))}; });
     h += '<tr><td style="'+BT.tl+'">'+esc(lab)+'</td><td style="'+BT.td+'">'+esc(vn)+'</td><td style="'+BT.td+'">'+(ux ? esc(ux) : '&nbsp;')+'</td>'+
       cs.map(c=>c.t ? '<td style="'+BT.td+'">'+(c.ab ? '<b style="'+BT.ab+'">'+esc(c.t)+'</b>' : esc(c.t))+'</td>' : '<td style="'+BT.td+'">&nbsp;</td>').join('')+'</tr>';
@@ -8462,9 +8703,10 @@ function bioTable(titre, L, C, autres){
 }
 /* le bloc « Résultats biologiques » : un tableau pour le gaz du sang, un pour la biologie ; rien s'il n'y a aucune valeur */
 function bioSynth(B, fiches){
-  const T = [bioTable('Gaz du sang veineux', BIO_GDS, bioCols(fiches, 'gds', BIO_GDS)),
-             bioTable('Gaz du sang artériel', BIO_GAA, bioCols(fiches, 'gaa', BIO_GAA)),
-             bioTable('Biologie', BIO_LAB.concat(BIO_LAB2), bioCols(fiches, 'lab', BIO_LAB.concat(BIO_LAB2), d=>bioAutresLire(d.lab_autres).length > 0), true)].filter(Boolean);
+  fiches = bioVirt(fiches);
+  const T = [bioTable('Gaz du sang veineux', BIO_GDS, bioCols(fiches, 'gds', BIO_GDS, d=>bioAu(d, 'gds').length > 0), 'gds'),
+             bioTable('Gaz du sang artériel', BIO_GAA, bioCols(fiches, 'gaa', BIO_GAA, d=>bioAu(d, 'gaa').length > 0), 'gaa'),
+             bioTable('Biologie', BIO_LAB.concat(BIO_LAB2), bioCols(fiches, 'lab', BIO_LAB.concat(BIO_LAB2), d=>bioAu(d, 'lab').length > 0), 'lab')].filter(Boolean);
   if(!T.length) return;
   const lines = []; T.forEach((t, i)=>{ if(i) lines.push(''); t.lines.forEach(l=>lines.push(l)); });
   B.push({h:'Résultats biologiques', lines:lines, inline:false, tbl:T.map(t=>t.html).join(''), tabs:T.map(t=>t.data)});
@@ -10717,7 +10959,7 @@ function sortedDB(){
    l'explique (diagnostic) et propose ce qui fonctionne : « Exporter tout en JSON » (dossier choisi, ou archive
    ZIP), téléchargement du JSON à chaque enregistrement, import d'un dossier ou d'une archive.
    ===================================================================== */
-const APP_VERSION = '13.3.0';
+const APP_VERSION = '13.4.0';
 /* hasPicker teste une fonction de l'API au moment de s'en servir : une extension ou un réglage du navigateur peut la retirer */
 const hasPicker = name => { try{ return typeof window[name] === 'function'; }catch(e){ return false; } };
 let FSA = hasPicker('showDirectoryPicker');
@@ -13617,6 +13859,12 @@ function openFiches(){
 /* ---------- aide ---------- */
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
+  '<p><b>Nouveautés de la 13.4.0 : plusieurs prélèvements en un collage, export du laboratoire reconnu.</b> Dans l’encart « Biologie », collez le tableau du laboratoire tel quel : '+
+  'A analyse, B unité, C valeurs normales, puis <b>une colonne par prélèvement</b>, avec les lignes « Date » et « Heure » en tête. Chaque colonne devient un prélèvement daté, intégré directement (sans aperçu) ; '+
+  'le détail de l’intégration (où est allée chaque ligne, et pourquoi) reste consultable sous la zone de collage. Les noms suivis de leur unité (« Sodium mmol/l », « LEUCOCYTES . G/L ») sont reconnus. '+
+  'Un nom « veineux » ou « artériel » va dans le gaz du sang correspondant, ou dans ses autres analyses (sodium veineux, excès de base…) sans écraser le bilan. '+
+  'Toutes les valeurs, dates et heures sont modifiables dans le tableau ; un prélèvement ou une analyse se supprime d’un clic. Le compte rendu et le CRH montrent tous les prélèvements du dossier ; '+
+  'le fichier de données garde le plus récent dans les colonnes habituelles et tous dans la nouvelle colonne bio_bilans.</p>'+
   '<p><b>Nouveautés de la 13.3.0 : un seul encart de biologie, quatre colonnes.</b> Les encarts gaz du sang veineux, artériel, biologie et autres analyses sont remplacés par l’encart unique « Biologie (gaz du sang et bilan) » : '+
   'Ctrl+V dans sa zone du bilan copié dans Excel, colonnes <b>A</b> analyse, <b>B</b> unité, <b>C</b> valeurs normales du laboratoire, <b>D</b> résultat. Les résultats intégrés s’affichent en tableau (modifiables, retirables). '+
   'L’unité de la colonne B est comparée à celle attendue : équivalences exactes appliquées (g/L → g/dL, ng/mL → µg/mL, kPa → mmHg…) ; une unité d’une autre nature (glycémie en g/L, créatinine en mg/L) n’est pas convertie et va dans « Autres analyses ». '+
@@ -13988,7 +14236,7 @@ function coCalc(){
 /* les prélèvements de carboxyhémoglobine du dossier jusqu'à cette fiche (gaz du sang artériel et veineux), du plus ancien au plus récent : {v (nombre), txt, jour, hm, src, when} */
 function coHbco(seule){
   const out = [];
-  (seule ? [REC] : bioFichesSynth()).forEach(f=>{
+  bioVirt(seule ? [REC] : bioFichesSynth()).forEach(f=>{
     const d = f.d;
     [['gaa', 'artérielle'], ['gds', 'veineuse']].forEach(x=>{
       const v = d[x[0]+'_hbco']; if(v==null || v==='') return;

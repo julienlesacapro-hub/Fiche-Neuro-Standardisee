@@ -1,4 +1,27 @@
-# ADP — accident de plongée, version 13.3.0 (version principale)
+# ADP — accident de plongée, version 13.4.0 (version principale)
+
+> **Biologie : plusieurs prélèvements en un seul collage (13.4.0).** L'encart **Biologie (gaz du sang et bilan)** accepte l'export du
+> laboratoire tel quel : **A** analyse, **B** unité, **C** valeurs normales, puis **une colonne de résultats par prélèvement** (D, E, F…), avec
+> les lignes **« Date »** (jj/mm/aaaa) et **« Heure »** (hh:mm) en tête. Ctrl+C dans Excel, Ctrl+V dans la zone : **tout est intégré directement**,
+> chaque colonne devenant un prélèvement daté. Sans ligne « Date », seule la colonne D est lue, datée de la fiche.
+> - **Noms reconnus** : l'unité répétée à la fin du nom (« Sodium mmol/l », « LEUCOCYTES . G/L », « TCMH pg/GR ») et les points de remplissage
+>   sont retirés ; « DFG CKD-EPI H Créat > 80 » est reconnu par son début (au moins deux mots) ; « Ratio TCA (ou TCK) patient/témoin » = TCA (ratio).
+> - **Gaz du sang** : un nom qualifié « veineux » (veineuse, veinx, vnx, vx) ou « artériel » va dans le gaz du sang correspondant s'il en est un
+>   paramètre, sinon dans ses « autres analyses » (sodium veineux, excès de base, pH corrigé T°C…) : il n'écrase jamais un résultat du bilan.
+>   Une colonne dont les seuls résultats reconnus sont des gaz du sang y range aussi ses analyses non reconnues (débit d'oxygène, EtCO₂).
+> - **Contrôles conservés** : unité différente sans équivalence exacte → « Autres analyses » (« Temps de Quick » en secondes ne remplit pas le TP en %) ;
+>   une analyse déjà remplie dans la même colonne → « Autres analyses » ; valeurs vides ou non chiffrées (« Absence », « Non conf. ») ignorées ;
+>   les repères « ( + ) », « ( - ) », « * » après un nombre sont acceptés ; VN négatives (« -3,3 - 2,3 ») lues ; « < 0,0 » : 0 est normal.
+> - **Modifiable** : le tableau de l'encart a une colonne par prélèvement (le plus récent à gauche) ; date, heure et chaque valeur se corrigent
+>   en place (gras rouge hors VN du laboratoire de ce prélèvement) ; ✕ supprime un prélèvement ou une analyse ; « Ajouter une colonne » pour
+>   une saisie manuelle. Recoller un prélèvement de même date et heure le met à jour au lieu de le dupliquer. Le détail de la dernière intégration
+>   (ligne par ligne, destination et motif) se déplie sous la zone de collage.
+> - **Fichier de données** : les colonnes habituelles (gds_*, gaa_*, lab_*, dates) gardent, par encart, le prélèvement **le plus récent** de la
+>   fiche ; la nouvelle colonne **bio_bilans** contient tous les prélèvements (une ligne chacun). Compte rendu et CRH : **tous** les prélèvements
+>   du dossier, une colonne chacun (un même prélèvement collé sur deux fiches n'apparaît qu'une fois).
+> - Les fiches antérieures sont converties à leur ouverture, sans perte. La reprise automatique de l'Hb/Ht du gaz du sang et la proposition du
+>   LDL (Friedewald) ne s'appliquent plus aux fiches tenues par prélèvements : ces valeurs viennent du laboratoire.
+
 
 > **Biologie : un encart unique, collage depuis Excel (13.3.0).** Page « Examens complémentaires », l'encart **Biologie (gaz du sang et bilan)**
 > remplace les encarts gaz du sang veineux, gaz du sang artériel, biologie et autres analyses. Dans Excel, sélectionner les lignes du bilan sur
