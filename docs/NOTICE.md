@@ -1,4 +1,21 @@
-# ADP — accident de plongée, version 13.1.0 (version principale)
+# ADP — accident de plongée, version 13.2.0 (version principale)
+
+> **Coller un bilan depuis Excel (13.2.0).** Dans un encart de biologie (gaz du sang veineux, gaz du sang artériel, biologie), un **Ctrl+V**
+> dans l'un des champs, ou le bouton **Coller depuis Excel**, lit les lignes copiées dans Excel sur trois colonnes : **A** nom de l'analyse,
+> **B** valeurs normales du laboratoire, **C** résultat. Un aperçu dit, ligne par ligne, où va chaque résultat ; rien n'est écrit avant « Intégrer ».
+> - **Reconnaissance des noms** : sans tenir compte de la casse, des accents, du pluriel, d'une unité entre parenthèses, de mots comme « taux de »,
+>   « sérique », « total », « hs », et avec les synonymes usuels (leucocyte = Leucocytes = globules blancs ; TGO = ASAT ; CPK = CK…).
+> - **Lignes ignorées** : résultat vide ou non chiffré (« hémolysé », « négatif », « voir commentaire »). Un résultat « < 5 », « 52 H », « 81 µmol/L » est lu.
+> - **Analyse reconnue** : son champ est rempli (colonne du fichier de données) ; les **VN du laboratoire** sont gardées avec la fiche et décident
+>   du gras rouge dans le formulaire, le compte rendu et le CRH. 35 analyses s'ajoutent dans l'encart « Biologie : autres analyses » (NFS détaillée,
+>   ionogramme, bilan rénal et hépatique, hémostase, ferritine, TSH, HbA1c, BNP, lactates, osmolalité) ; une analyse vide n'y apparaît pas
+>   (bouton « afficher toutes les analyses »).
+> - **Unité** : si les VN du laboratoire ne sont pas dans l'unité attendue (rapport des bornes supérieur à 2,2, plus large pour la troponine,
+>   le NT-pro-BNP…), le résultat n'entre pas dans le champ mais dans « Autres analyses ». Limite : une différence d'unité plus petite que ce rapport
+>   (bilirubine en mg/L au lieu de µmol/L, facteur 1,7) n'est pas détectée ; relisez l'unité dans l'aperçu.
+> - **Autres analyses** (colonne `lab_autres`) : une ligne « Nom : valeur (VN …) » par analyse non rangée ; modifiable ; reprise dans le tableau
+>   « Biologie » du compte rendu et du CRH. Les VN du laboratoire ne sont pas des colonnes du fichier de données (elles sont dans le fichier JSON de la fiche).
+> - Le gaz du sang se colle dans son encart (veineux ou artériel) : un pH ou une pCO₂ collé dans « Biologie » va dans « Autres analyses ».
 
 > **Consultation unique (13.1.0).** Sous « Type de consultation », une consultation **initiale** peut être cochée « consultation unique :
 > pas de suivi prévu, elle vaut consultation de sortie ». La **partie sortie** s'ouvre alors en fin de fiche, comme sur une consultation de sortie :
