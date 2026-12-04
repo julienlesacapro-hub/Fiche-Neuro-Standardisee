@@ -2246,7 +2246,111 @@ function bioMiroir(d){
 let BIO_GAZ = 'gds', BIO_RAP = null;
 try{ if(localStorage.getItem('adp_bio_gaz')==='gaa') BIO_GAZ = 'gaa'; }catch(e){}
 function bioGazDef(g){ BIO_GAZ = g==='gaa' ? 'gaa' : 'gds'; try{ localStorage.setItem('adp_bio_gaz', BIO_GAZ); }catch(e){} }
-/* le collage : intégré directement ; un prélèvement de même date et même heure qu'un prélèvement de la fiche le complète (ses valeurs remplacent les anciennes) */
+/* ---------- bilan renseigné deux fois (13.5.0) ----------
+   Une colonne collée qui reproduit un prélèvement déjà présent dans la fiche ou dans une autre fiche du dossier n'est prise en compte qu'une fois :
+   - même date et même heure qu'un prélèvement existant (mêmes résultats, résultats ajoutés ou différents) ;
+   - ou mêmes analyses et mêmes valeurs (au moins trois) à une autre date ou une autre heure (le même bilan, daté autrement).
+   Elle n'est pas intégrée d'office : une fenêtre la compare à l'existant, résultat par résultat (différences surlignées), et le médecin choisit :
+   garder l'existant (choix par défaut, et celui retenu si la fenêtre est fermée), garder le nouveau (il remplace l'existant), fusionner (même date et
+   heure : un seul bilan, les valeurs nouvelles remplacent les anciennes), ou garder les deux, qui restent côte à côte dans le tableau de l'encart,
+   différences surlignées, et dans le compte rendu (la 2ᵉ saisie porte cmp : l'id du prélèvement comparé). Un prélèvement d'une autre fiche n'est
+   jamais modifié : « garder le nouveau » l'ajoute à cette fiche en le marquant comme remplaçant l'autre (rempl), que le compte rendu n'affiche plus. */
+/* les valeurs d'un prélèvement : clé → {n, op} (résultats : 'k:clé' ; autres analyses : 'a:encart|clé') */
+function bioValsP(p){
+  const M = new Map(), put = (k, v) => { const x = decNum(v); M.set(k, x ? x.n+'|'+x.op : String(v)); };
+  Object.keys(p.v || {}).forEach(k=>{ if(bioPv(p, k)) put('k:'+k, p.v[k]); });
+  (p.a || []).forEach(a=>{ if(a.v!=null && a.v!=='') put('a:'+(a.g || 'lab')+'|'+a.n, a.v); });
+  return M;
+}
+/* la comparaison de deux prélèvements : mêmes clés, différences, ajouts (dans p seul), manques (dans q seul) */
+function bioCompare(p, q){
+  const A = bioValsP(p), B = bioValsP(q), diff = [], ajout = [], manque = [], comm = [];
+  A.forEach((v, k)=>{ if(!B.has(k)) ajout.push(k); else if(B.get(k)!==v) diff.push(k); else comm.push(k); });
+  B.forEach((v, k)=>{ if(!A.has(k)) manque.push(k); });
+  return {meme:(p.date || '')===(q.date || '') && (p.h || '')===(q.h || ''), diff:diff, ajout:ajout, manque:manque, comm:comm,
+          ident:!diff.length && !ajout.length && !manque.length && comm.length > 0};
+}
+/* les prélèvements déjà connus : ceux de la fiche ouverte (sauf exclus) et ceux des autres fiches du dossier (une fiche d'avant 13.4.0 est lue sans être modifiée) */
+function bioPool(excl){
+  const d = REC.d, L = [];
+  (d.bio_prel || []).forEach(p=>{ if(p && !excl.has(p)) L.push({p:p, f:REC, ici:1}); });
+  if(d.dossier) DB.filter(f=>f.d.dossier===d.dossier && f.id!==REC.id).forEach(f=>{
+    let P = f.d.bio_prel;
+    if(!Array.isArray(P)){ const c = JSON.parse(JSON.stringify(f.d)); bioMigrer(c); P = c.bio_prel || []; }
+    P.forEach(p=>{ if(p) L.push({p:p, f:f, ici:0}); });
+  });
+  return L;
+}
+/* le prélèvement existant que reproduit p : même date et heure d'abord, sinon mêmes valeurs (au moins trois) */
+function bioDoublon(p, pool){
+  let m = null;
+  pool.forEach(x=>{ if(m && m.c.meme) return; const c = bioCompare(p, x.p);
+    if(c.meme && (c.comm.length || c.diff.length)) m = {x:x, c:c};
+    else if(!m && c.ident && c.comm.length >= 3) m = {x:x, c:c}; });
+  return m;
+}
+const bioPLib = p => (p.date ? frDate(p.date) : 'date non précisée')+(p.h ? ' '+p.h : '');
+const bioFLib = f => 'fiche du '+(f.d.date_ex ? frDate(f.d.date_ex) : '?')+(f.d.heure_ex ? ' '+f.d.heure_ex : '');
+/* le libellé et l'unité d'une clé de bioValsP */
+function bioCleLib(k, p, q){
+  if(k.indexOf('k:')===0){ const e = BIO_TOUS().reduce((m, g)=>m || g[1].find(x=>x.k===k.slice(2)), null); return e ? [bioEncNom(e), e.u || ''] : [k.slice(2), '']; }
+  const g = k.slice(2, k.indexOf('|')), n = k.slice(k.indexOf('|')+1);
+  const a = (p.a || []).concat(q.a || []).find(x=>(x.g || 'lab')===g && x.n===n) || {};
+  return [(a.nom || n)+(g!=='lab' ? ' ('+BIO_GRP[g].toLowerCase()+')' : ''), a.u || ''];
+}
+let BIO_DBL = null;
+function bioDblShow(){
+  const L = BIO_DBL; if(!L || !L.length) return;
+  const val = (p, k) => { if(k.indexOf('k:')===0) return bioPv(p, k.slice(2)) ? decShow(p.v[k.slice(2)]) : '';
+    const g = k.slice(2, k.indexOf('|')), n = k.slice(k.indexOf('|')+1), a = (p.a || []).find(x=>(x.g || 'lab')===g && x.n===n); return a ? decShow(a.v) : ''; };
+  let h = '<div id="biodbl"><h3>Bilan déjà renseigné</h3><div class="note" style="margin:0 0 8px">'+
+    (L.length>1 ? L.length+' colonnes collées reproduisent' : 'Une colonne collée reproduit')+' un prélèvement déjà enregistré. '+
+    'Il n’est pris en compte <b>qu’une fois</b> tant que vous ne choisissez pas de garder les deux. Fermer cette fenêtre sans valider : l’existant est gardé, le nouveau écarté.</div>'+
+    (L.length > 1 ? '<div style="margin:0 0 6px">Pour tous : '+[['exist', 'garder l’existant'], ['new', 'garder le nouveau'], ['deux', 'garder les deux']].map(o=>
+      '<button type="button" class="mini" style="margin-right:6px" onclick="document.querySelectorAll(\'#biodbl input[value=&quot;'+o[0]+'&quot;]\').forEach(r=>r.checked=true)">'+o[1]+'</button>').join('')+
+      '<button class="tb pri" onclick="bioDblApply()">Valider</button></div>' : '');
+  L.forEach((it, i)=>{
+    const c = it.c, ex = it.x.p, nw = it.p;
+    const tab = K => '<table class="af-t" style="width:100%;font-size:12.5px"><tr><th>Analyse</th><th>Unité</th><th>Existant<br>'+esc(bioPLib(ex))+'</th><th>Nouveau<br>'+esc(bioPLib(nw))+'</th></tr>'+
+      K.map(k=>{ const lb = bioCleLib(k, nw, ex), st = c.comm.indexOf(k) < 0 ? ' style="background:#fff3cd;font-weight:bold"' : '';
+        return '<tr><td>'+esc(lb[0])+'</td><td>'+esc(lb[1])+'</td><td'+st+'>'+esc(val(ex, k))+'</td><td'+st+'>'+esc(val(nw, k))+'</td></tr>'; }).join('')+'</table>';
+    const quoi = c.ident ? (c.meme ? 'identique (même date, même heure, mêmes résultats)' : 'mêmes résultats, mais daté autrement')
+      : 'même date et même heure, '+[c.diff.length ? c.diff.length+' résultat'+(c.diff.length>1?'s':'')+' différent'+(c.diff.length>1?'s':'') : '', c.ajout.length ? c.ajout.length+' en plus' : '', c.manque.length ? c.manque.length+' en moins' : ''].filter(Boolean).join(', ');
+    const cles = c.diff.concat(c.ajout, c.manque), tout = cles.concat(c.comm);
+    const opt = [['exist', 'Ne garder qu’un résultat : l’existant'+(it.x.ici ? '' : ' (le nouveau n’est pas ajouté à cette fiche)')],
+                 ['new', 'Ne garder qu’un résultat : le nouveau'+(it.x.ici ? ' (il remplace l’existant)' : ' (ajouté à cette fiche, il remplace celui de la '+bioFLib(it.x.f)+' dans le compte rendu)')]];
+    if(c.meme && !c.ident) opt.push(['fusion', 'Fusionner en un seul bilan (les valeurs nouvelles remplacent les anciennes, les autres sont gardées)']);
+    opt.push(['deux', 'Garder les deux et les comparer dans le tableau']);
+    h += '<div style="border:1px solid #d6dbe3;border-radius:6px;padding:8px;margin:8px 0"><b>Prélèvement collé du '+esc(bioPLib(nw))+'</b> — déjà présent : '+esc(bioPLib(ex))+' ('+esc(it.x.ici ? 'cette fiche' : bioFLib(it.x.f))+') — <i>'+esc(quoi)+'</i>'+
+      /* les différences d'emblée ; le détail complet (ou tout le bilan, s'il est identique) replié */
+      (cles.length ? '<div style="overflow-x:auto;margin:6px 0">'+tab(cles)+'</div>' : '')+
+      '<details style="margin:4px 0"><summary style="cursor:pointer;font-size:12.5px">'+(cles.length ? 'Comparer tout le bilan ('+tout.length+' analyses)' : 'Voir les '+tout.length+' résultats, identiques')+'</summary>'+
+      '<div style="overflow-x:auto;max-height:260px">'+tab(tout)+'</div></details>'+
+      opt.map(o=>'<label style="display:block;margin:2px 0"><input type="radio" name="bdbl'+i+'" value="'+o[0]+'"'+(o[0]==='exist' ? ' checked' : '')+'> '+esc(o[1])+'</label>').join('')+'</div>';
+  });
+  h += '<div style="margin-top:10px"><button class="tb pri" id="bio_dbl_ok" onclick="bioDblApply()">Valider</button></div></div>';
+  modalHTML(h);
+}
+function bioDblApply(){
+  const L = BIO_DBL; if(!L || !REC) return;
+  const d = REC.d, P = Array.isArray(d.bio_prel) ? d.bio_prel : (d.bio_prel = []), bilan = [];
+  L.forEach((it, i)=>{
+    const r = document.querySelector('input[name="bdbl'+i+'"]:checked'), ch = r ? r.value : 'exist', ex = it.x.p, nw = it.p;
+    if(ch==='new'){
+      if(it.x.ici){ ex.date = nw.date; ex.h = nw.h; ex.v = nw.v; ex.vn = nw.vn; ex.a = nw.a; delete ex.cmp; }
+      else { nw.rempl = ex.id; P.push(nw); }
+    } else if(ch==='fusion'){
+      if(it.x.ici){ Object.assign(ex.v, nw.v); Object.assign(ex.vn, nw.vn); nw.a.forEach(a=>{ const j = ex.a.findIndex(b=>b.n===a.n && (b.g || 'lab')===(a.g || 'lab')); if(j >= 0) ex.a[j] = a; else ex.a.push(a); }); }
+      else P.push(nw);                                                                   // même date et heure : le compte rendu fusionne, la fiche la plus récente l'emporte
+    } else if(ch==='deux'){ nw.cmp = ex.id; P.push(nw); }
+    bilan.push(bioPLib(nw)+' : '+({exist:'existant gardé', new:'nouveau gardé', fusion:'fusionné', deux:'les deux gardés (comparaison)'})[ch]);
+  });
+  BIO_DBL = null;
+  if(BIO_RAP) BIO_RAP.dbl = bilan;
+  closeModal(); computeAll(); touch(); renderForm();
+  toast('Bilan déjà renseigné : '+bilan.join(' ; '));
+}
+/* le collage : intégré directement, sauf les colonnes qui reproduisent un prélèvement déjà renseigné (voir ci-dessus) */
 function bioIntegrer(txt){
   if(!REC || REC._attenteCadre){ toast('Ouvrez d’abord une fiche'); return; }
   const d = REC.d, R = bioLire(txt, BIO_GAZ, d.date_ex || '', d.heure_ex || '');
@@ -2258,27 +2362,33 @@ function bioIntegrer(txt){
   }
   bioMigrer(d);
   const P = Array.isArray(d.bio_prel) ? d.bio_prel : (d.bio_prel = []);
-  const cible = R.cols.map(c=>{
-    let p = P.find(q=>q.date===c.date && q.h===c.h);
-    if(!p){ p = {id:bioId(), date:c.date, h:c.h, v:{}, vn:{}, a:[]}; P.push(p); c.neuf = 1; }
-    return p;
-  });
+  const cible = R.cols.map(c=>({id:bioId(), date:c.date, h:c.h, v:{}, vn:{}, a:[]}));
   let nC = 0, nA = 0;
   R.rows.forEach(x=>(x.cells || []).forEach((c, i)=>{
     if(!c) return;
-    const p = cible[i]; p.v = p.v || {}; p.vn = p.vn || {}; p.a = Array.isArray(p.a) ? p.a : [];
-    if(c.k){ p.v[c.k] = c.v; if(x.vn) p.vn[c.k] = x.vn.vn; else delete p.vn[c.k]; nC++; return; }
+    const p = cible[i];
+    if(c.k){ p.v[c.k] = c.v; if(x.vn) p.vn[c.k] = x.vn.vn; return; }
     const it = {n:bioAuKey(x.nom, x.uTxt), nom:x.nom, u:x.uTxt, vn:x.vnTxt, v:c.v, g:c.g || x.g || 'lab'};
     const j = p.a.findIndex(a=>a.n===it.n && (a.g || 'lab')===it.g);
     if(j >= 0) p.a[j] = it; else p.a.push(it);
-    nA++;
   }));
-  /* un prélèvement créé par ce collage et resté vide (colonne datée sans résultat chiffré) ne reste pas */
-  d.bio_prel = P.filter(p=>Object.keys(p.v || {}).length || (p.a || []).length);
-  BIO_RAP = {R:R, quand:new Date(), nC:nC, nA:nA, fiche:REC.id};
+  const pool = bioPool(new Set()), dbl = [];
+  cible.forEach(p=>{
+    if(!Object.keys(p.v).length && !p.a.length) return;                                // colonne datée sans résultat chiffré
+    /* même date et même heure qu'un prélèvement de la fiche, sans aucune analyse en commun (le gaz du sang puis le bilan du même prélèvement) : il le complète */
+    const cpl = pool.find(x=>x.ici && !x.p.cmp && bioCompare(p, x.p).meme && !bioCompare(p, x.p).comm.length && !bioCompare(p, x.p).diff.length);
+    if(cpl){ Object.assign(cpl.p.v, p.v); Object.assign(cpl.p.vn, p.vn); p.a.forEach(a=>cpl.p.a.push(a)); nC += Object.keys(p.v).length; nA += p.a.length; p.fus = 1; return; }
+    const m = bioDoublon(p, pool);
+    if(m){ dbl.push({p:p, x:m.x, c:m.c}); return; }
+    P.push(p); pool.push({p:p, f:REC, ici:1});                                          // deux colonnes identiques dans le même collage : la 2ᵉ est un doublon
+    nC += Object.keys(p.v).length; nA += p.a.length;
+  });
+  BIO_RAP = {R:R, quand:new Date(), nC:nC, nA:nA, fiche:REC.id, nDbl:dbl.length};
   computeAll(); touch(); renderForm();
-  const nP = R.cols.filter((c, i)=>R.rows.some(x=>x.cells && x.cells[i])).length;
-  toast(nP+' prélèvement'+(nP>1?'s':'')+' intégré'+(nP>1?'s':'')+' : '+nC+' résultat'+(nC>1?'s':'')+' dans leur champ'+(nA ? ', '+nA+' dans « Autres analyses »' : ''));
+  const nP = cible.filter(p=>p.fus || P.indexOf(p) >= 0).length;
+  toast(nP+' prélèvement'+(nP>1?'s':'')+' intégré'+(nP>1?'s':'')+' : '+nC+' résultat'+(nC>1?'s':'')+' dans leur champ'+(nA ? ', '+nA+' dans « Autres analyses »' : '')+
+        (dbl.length ? ' ; '+dbl.length+' déjà renseigné'+(dbl.length>1?'s':'')+' : à vous de choisir' : ''));
+  if(dbl.length){ BIO_DBL = dbl; bioDblShow(); }
 }
 /* ---------- l'encart unique « Biologie » ---------- */
 const BIO_TOUS = () => [['Gaz du sang veineux', BIO_GDS], ['Gaz du sang artériel', BIO_GAA], ['Biologie', BIO_LAB.concat(BIO_LAB2)]];
@@ -2323,6 +2433,7 @@ function bioPrelSuppr(id){
   const p = bioP(id); if(!p) return;
   if(!confirm('Supprimer le prélèvement du '+(p.date ? frDate(p.date) : '(date non précisée)')+(p.h ? ' à '+p.h : '')+' et tous ses résultats ?')) return;
   REC.d.bio_prel = REC.d.bio_prel.filter(q=>q!==p);
+  REC.d.bio_prel.forEach(q=>{ if(q.cmp===p.id) delete q.cmp; });                         // l'autre saisie n'est plus une comparaison
   computeAll(); touch(); renderForm();
 }
 function bioPrelAjout(){
@@ -2361,6 +2472,8 @@ function bioRapportHTML(){
   const dest = x => x.quoi==='champ' ? esc(bioEncNom(x.e))+(x.dbl ? ' (et « Autres analyses »)' : '') : x.quoi==='autre' ? 'Autres analyses'+(grp(x) && grp(x)!=='lab' ? ' ('+esc(BIO_GRP[grp(x)].toLowerCase())+')' : '') : 'ignorée';
   let h = '<details class="biorap" style="margin:8px 0"'+(B.vide ? ' open' : '')+'><summary style="cursor:pointer"><b>Dernière intégration</b> : '+
     (B.vide ? 'aucun résultat chiffré' : R.cols.length+' colonne'+(R.cols.length>1?'s':'')+' de résultats ('+esc(col.join(' ; '))+'), '+B.nC+' dans leur champ, '+B.nA+' dans « Autres analyses », '+nI+' ligne'+(nI>1?'s':'')+' ignorée'+(nI>1?'s':''))+'</summary>';
+  if(B.dbl) h += '<div class="note" style="margin:6px 0"><b>Bilan déjà renseigné</b> : '+esc(B.dbl.join(' ; '))+'</div>';
+  else if(B.nDbl) h += '<div class="note" style="margin:6px 0"><b>'+B.nDbl+' prélèvement'+(B.nDbl>1?'s':'')+' déjà renseigné'+(B.nDbl>1?'s':'')+'</b> : pris en compte une seule fois (l’existant), sans choix validé. <button type="button" class="mini" onclick="bioDblShow()">Choisir</button></div>';
   if(R.sansDate) h += '<div class="note" style="margin:6px 0">Pas de ligne « Date » en tête : seule la colonne D est lue, datée de la fiche. Pour plusieurs prélèvements, copiez aussi les lignes « Date » et « Heure ».</div>';
   h += '<div style="overflow-x:auto"><table class="af-t" style="width:100%;font-size:12.5px"><tr><th>Analyse (A)</th><th>Unité (B)</th><th>VN (C)</th>'+col.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>Intégrée dans</th></tr>'+
     lignes.map(x=>'<tr style="color:'+(x.quoi==='ignore' ? st.ignore : 'inherit')+'"><td>'+esc(x.nom)+'</td><td>'+esc(x.uTxt)+'</td><td>'+esc(x.vnTxt)+'</td>'+
@@ -2380,7 +2493,11 @@ function bioBlock(){
     '<div style="margin:6px 0;font-size:13px">Gaz du sang dont le nom ne précise pas veineux ou artériel : '+['gds','gaa'].map(g=>'<label style="margin-left:6px;white-space:nowrap"><input type="radio" name="bio_gz" '+(BIO_GAZ===g ? 'checked' : '')+' onchange="bioGazDef(\''+g+'\')"> '+(g==='gds' ? 'veineux' : 'artériel')+'</label>').join('')+'</div>';
   h += bioRapportHTML();
   if(!P.length) return h+'<div style="color:#8a94a3;font-size:12.5px;margin:4px 0">Aucun résultat intégré.</div>';
-  const inp = (id, k, v, ab, on) => '<input class="bio bioc'+(ab ? ' bioab' : '')+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" style="width:70px" value="'+esc(v==null ? '' : decShow(v))+'" '+
+  /* 13.5.0 : deux saisies d'un même bilan gardées pour comparaison : les valeurs qui diffèrent sont surlignées dans les deux colonnes */
+  const DIF = new Set();
+  P.forEach(p=>{ const q = p.cmp && P.find(x=>x.id===p.cmp); if(!q) return; const c = bioCompare(p, q);
+    c.diff.concat(c.ajout, c.manque).forEach(k=>{ DIF.add(p.id+'|'+k); DIF.add(q.id+'|'+k); }); });
+  const inp = (id, k, v, ab, on, dk) => '<input class="bio bioc'+(ab ? ' bioab' : '')+'" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" style="width:70px'+(DIF.has(id+'|'+dk) ? ';background:#fff3cd;outline:2px solid #e0a800' : '')+'" value="'+esc(v==null ? '' : decShow(v))+'" '+
     'data-p="'+esc(id)+'" data-k="'+esc(k)+'" oninput="'+on+'" onblur="bioCellFin(this)">';
   const AU = bioRowsAutres();
   let rows = '';
@@ -2392,18 +2509,20 @@ function bioBlock(){
       const pr = P.find(p=>bioPv(p, e.k) && p.vn[e.k]), vn = pr ? bioEffP(e, pr).vn : bioVNtxt(e, sx);
       return '<tr><td>'+esc(e.l)+'</td><td>'+esc(e.u || '')+'</td><td>'+esc(vn)+'</td>'+P.map(p=>{
         const v = p.v[e.k], ab = bioPv(p, e.k) && bioAbn(bioEffP(e, p), v, sx);
-        return '<td>'+inp(p.id, e.k, v, ab, 'bioCell(\''+p.id+'\',\''+e.k+'\',this)')+'</td>';
+        return '<td>'+inp(p.id, e.k, v, ab, 'bioCell(\''+p.id+'\',\''+e.k+'\',this)', 'k:'+e.k)+'</td>';
       }).join('')+'<td><button type="button" class="clr" title="Retirer cette analyse de tous les prélèvements" onclick="bioLigneSuppr(\''+e.k+'\')">&#10006;</button></td></tr>';
     }).join('');
     rows += A.map(r=>{
       const q = bioVNparse(r.vn), key = r.n+'§'+r.g;
       return '<tr><td>'+esc(r.nom)+' <small style="color:#8a5a00">(autre)</small></td><td>'+esc(r.u || '')+'</td><td>'+esc(r.vn || '')+'</td>'+P.map(p=>{
         const a = (p.a || []).find(x=>x.n===r.n && (x.g || 'lab')===r.g), v = a ? a.v : null, ab = a && q && bioAbn(q, v, sx);
-        return '<td>'+inp(p.id, 'a:'+key, v, ab, 'bioCellAu(\''+p.id+'\','+esc(JSON.stringify(r.n)).replace(/'/g, '&#39;')+',\''+r.g+'\',this)')+'</td>';
+        return '<td>'+inp(p.id, 'a:'+key, v, ab, 'bioCellAu(\''+p.id+'\','+esc(JSON.stringify(r.n)).replace(/'/g, '&#39;')+',\''+r.g+'\',this)', 'a:'+r.g+'|'+r.n)+'</td>';
       }).join('')+'<td><button type="button" class="clr" title="Retirer cette analyse de tous les prélèvements" onclick="bioLigneSuppr('+esc(JSON.stringify('a:'+key)).replace(/'/g, '&#39;')+')">&#10006;</button></td></tr>';
     }).join('');
   });
   const ent = P.map(p=>'<th style="min-width:118px">'+
+    (p.cmp ? '<div style="font-size:11px;color:#8a5a00;font-weight:normal" title="Même bilan renseigné deux fois, gardé pour comparaison avec '+esc(bioPLib(P.find(x=>x.id===p.cmp) || {}))+' : ✕ sur la colonne à écarter pour n’en garder qu’un">2ᵉ saisie (comparaison)</div>' : '')+
+    (P.some(x=>x.cmp===p.id) ? '<div style="font-size:11px;color:#8a5a00;font-weight:normal">1ʳᵉ saisie (comparaison)</div>' : '')+
     '<input type="date" value="'+esc(p.date || '')+'" style="width:100%" title="Date du prélèvement" onchange="bioPrelDate(\''+p.id+'\',\'date\',this.value)">'+
     '<div style="display:flex;gap:4px;margin-top:2px"><input type="time" value="'+esc(p.h || '')+'" style="flex:1;min-width:0" title="Heure du prélèvement" onchange="bioPrelDate(\''+p.id+'\',\'h\',this.value)">'+
     '<button type="button" class="clr" title="Supprimer ce prélèvement" onclick="bioPrelSuppr(\''+p.id+'\')">&#10006;</button></div></th>').join('');
@@ -8630,16 +8749,18 @@ function bioFichesSynth(){
    d'avant 13.4.0 jamais rouverte reste telle quelle. Un même prélèvement (même date et même heure) collé sur plusieurs fiches du dossier ne fait qu'une
    colonne : les valeurs de la fiche la plus récente l'emportent. Les autres analyses d'une pseudo-fiche sont dans _autres ({n, nom, u, vn, v, g}). */
 function bioVirt(fiches){
-  const out = [], M = new Map();
+  const out = [], M = new Map(), rempl = new Set();
+  /* 13.5.0 : un prélèvement remplacé par une saisie plus récente (rempl) ne s'affiche plus ; une 2ᵉ saisie gardée pour comparaison (cmp) a sa propre colonne */
+  fiches.forEach(f=>((f.d || {}).bio_prel || []).forEach(p=>{ if(p && p.rempl) rempl.add(p.rempl); }));
   fiches.slice().sort((a, b)=>stamp(a).localeCompare(stamp(b))).forEach(f=>{
     const d = f.d || {};
     if(!Array.isArray(d.bio_prel)){ out.push(f); return; }
     d.bio_prel.forEach(p=>{
-      if(!p || typeof p!=='object') return;
-      const key = (p.date || '')+'|'+(p.h || '');
+      if(!p || typeof p!=='object' || rempl.has(p.id)) return;
+      const key = (p.date || '')+'|'+(p.h || '')+(p.cmp ? '|'+p.id : '');
       let x = M.get(key);
       if(!x){
-        x = {id:f.id, created:f.created, d:{sexe:d.sexe, dossier:d.dossier, date_ex:p.date || '', heure_ex:p.h || '', bio_vnlab:{}, _autres:[]}};
+        x = {id:f.id, created:f.created, d:{sexe:d.sexe, dossier:d.dossier, date_ex:p.date || '', heure_ex:p.h || '', bio_vnlab:{}, _autres:[], _bis:!!p.cmp}};
         ['gds', 'gaa', 'lab'].forEach(g=>{ x.d[g+'_date'] = x.d.date_ex; x.d[g+'_h'] = x.d.heure_ex; });
         M.set(key, x); out.push(x);
       }
@@ -8673,7 +8794,7 @@ function bioTable(titre, L, C, grp){
   if(grp) C.forEach(c=>bioAu(c.d, grp).forEach(x=>{ if(!AU.some(a=>a.n===x.n)) AU.push({n:x.n, nom:x.nom}); }));
   if(!R.length && !AU.length) return null;
   const sx = bioSexe(), clean = TXT.clean, cell = (c, e) => { const v = c.d[e.k]; return (v==null || v==='') ? '' : decShow(v); };
-  const ent = C.map(c=>({j:c.jour ? frDate(c.jour) : '', h:c.hm}));
+  const ent = C.map(c=>({j:c.jour ? frDate(c.jour) : '', h:c.hm+(c.d._bis ? ' (2e saisie)' : '')}));
   let h = '<p class="biocap" style="margin:4px 0 2px"><b>'+esc(titre)+'</b></p><div style="overflow-x:auto;max-width:100%"><table class="biot" style="'+BT.tbl+'"><tr>'+
     ['Paramètre','VN','Unité'].map(x=>'<th style="'+BT.th+'">'+x+'</th>').join('')+
     ent.map(x=>'<th style="'+BT.th+'">'+esc(x.j)+(x.h ? '<br>'+esc(x.h) : '')+'</th>').join('')+'</tr>';
@@ -10959,7 +11080,7 @@ function sortedDB(){
    l'explique (diagnostic) et propose ce qui fonctionne : « Exporter tout en JSON » (dossier choisi, ou archive
    ZIP), téléchargement du JSON à chaque enregistrement, import d'un dossier ou d'une archive.
    ===================================================================== */
-const APP_VERSION = '13.4.0';
+const APP_VERSION = '13.5.0';
 /* hasPicker teste une fonction de l'API au moment de s'en servir : une extension ou un réglage du navigateur peut la retirer */
 const hasPicker = name => { try{ return typeof window[name] === 'function'; }catch(e){ return false; } };
 let FSA = hasPicker('showDirectoryPicker');
@@ -13859,6 +13980,10 @@ function openFiches(){
 /* ---------- aide ---------- */
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
+  '<p><b>Nouveautés de la 13.5.0 : un bilan renseigné deux fois n’est compté qu’une fois.</b> Quand une colonne collée reproduit un prélèvement déjà présent '+
+  '(dans la fiche ou dans une autre fiche du dossier) — même date et même heure, ou mêmes résultats datés autrement —, elle n’est pas ajoutée d’office : une fenêtre la compare à l’existant, '+
+  'différences surlignées, et vous choisissez de garder l’existant (par défaut), le nouveau, de fusionner (même date et heure), ou de garder les deux. '+
+  'Gardés tous les deux, ils restent côte à côte dans le tableau (« 1ʳᵉ / 2ᵉ saisie », différences surlignées) et dans le compte rendu ; ✕ sur une colonne pour n’en garder qu’un.</p>'+
   '<p><b>Nouveautés de la 13.4.0 : plusieurs prélèvements en un collage, export du laboratoire reconnu.</b> Dans l’encart « Biologie », collez le tableau du laboratoire tel quel : '+
   'A analyse, B unité, C valeurs normales, puis <b>une colonne par prélèvement</b>, avec les lignes « Date » et « Heure » en tête. Chaque colonne devient un prélèvement daté, intégré directement (sans aperçu) ; '+
   'le détail de l’intégration (où est allée chaque ligne, et pourquoi) reste consultable sous la zone de collage. Les noms suivis de leur unité (« Sodium mmol/l », « LEUCOCYTES . G/L ») sont reconnus. '+

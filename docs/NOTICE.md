@@ -1,4 +1,20 @@
-# ADP — accident de plongée, version 13.4.0 (version principale)
+# ADP — accident de plongée, version 13.5.0 (version principale)
+
+> **Biologie : bilan renseigné deux fois (13.5.0).** Une colonne collée qui reproduit un prélèvement déjà présent — dans la fiche ou dans une
+> autre fiche du dossier — n'est prise en compte **qu'une fois**. Est un doublon : un prélèvement de **même date et même heure** ayant au moins une
+> analyse en commun (mêmes résultats, résultats différents, en plus ou en moins), ou un prélèvement aux **mêmes analyses et mêmes valeurs** (au moins
+> trois) daté autrement. Une même date et heure **sans analyse en commun** (le gaz du sang puis le bilan du même prélèvement) complète le prélèvement,
+> sans question.
+> - **Notification** : une fenêtre « Bilan déjà renseigné » compare chaque doublon à l'existant (les différences d'emblée, surlignées ; tout le
+>   bilan replié) et propose : **garder l'existant** (par défaut, et si la fenêtre est fermée sans valider), **garder le nouveau** (il remplace
+>   l'existant), **fusionner** (même date et heure : les valeurs nouvelles remplacent les anciennes, les autres restent), **garder les deux**.
+>   Boutons « pour tous » quand plusieurs colonnes sont concernées. Le choix reste accessible depuis le détail de la dernière intégration.
+> - **Garder les deux** : les deux colonnes restent dans le tableau de l'encart, marquées « 1ʳᵉ saisie » / « 2ᵉ saisie (comparaison) », les
+>   valeurs qui diffèrent surlignées ; ✕ sur une colonne pour n'en garder qu'une. Le compte rendu et le CRH montrent les deux (« 2e saisie »).
+> - **Autre fiche du dossier** : elle n'est jamais modifiée. « Garder le nouveau » ajoute le prélèvement à la fiche ouverte en le marquant comme
+>   remplaçant celui de l'autre fiche, que le compte rendu n'affiche plus.
+> - Remplace la règle de la 13.4.0 (« recoller un prélèvement de même date et heure le met à jour ») : c'est désormais un choix du médecin.
+
 
 > **Biologie : plusieurs prélèvements en un seul collage (13.4.0).** L'encart **Biologie (gaz du sang et bilan)** accepte l'export du
 > laboratoire tel quel : **A** analyse, **B** unité, **C** valeurs normales, puis **une colonne de résultats par prélèvement** (D, E, F…), avec
