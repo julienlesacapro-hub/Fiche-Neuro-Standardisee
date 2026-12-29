@@ -5505,11 +5505,11 @@ function renderFormInner(){
   h += pageNav();
 
   h += '<div class="sec" id="s_syn"><h3 onclick="if(!event.target.closest(\'button\'))toggleSec(\'syn\')">'+
-       '<span class="caret">&#9660;</span>Synthèse rédigée (générée automatiquement)'+
+       '<span class="caret">&#9660;</span>Synthèse rédigée (générée automatiquement, modifiable)'+
        '<span class="fill">'+
        (ftype()===1 ? '<button class="mini" id="btn_avis" onclick="copyAvis()" data-tip="Texte court de la consultation initiale pour une demande d’avis spécialisé : '+nbFr(AVIS_MAX)+' caractères au plus (un retour à la ligne compte pour deux, comme sous Windows), sans tableau (la biologie est résumée en une phrase), en texte brut. Le texte complet se copie avec « copier le texte intégral ».">copier Avis Spécialisé Résurgences</button>' : '')+
        '<button class="mini" id="btn_synth" onclick="copySynth()" data-tip="La synthèse complète, avec ses tableaux de biologie, en texte enrichi : titres soulignés, anomalies en gras">copier le texte intégral</button></span></h3>'+
-       '<div class="body"><div id="synth"></div>'+
+       '<div class="body"><div id="synth_bar"></div><div id="synth" class="rich"'+crAttrs('syn')+'></div>'+
        (ftype()===1 ? '<details id="avisbox"><summary id="avissum"></summary><div id="avis"></div></details>' : '')+'</div></div>';
 
   $('#form').innerHTML = h;
@@ -9396,7 +9396,7 @@ function copyRich(html, txt, okMsg, rtf){
     sel.removeAllRanges(); el.remove();
     if(good){ ok(); return; }
   }
-  const viaSelection = () => {
+  const viaSelection = (fin) => { fin = fin || ok;
     const el = document.createElement('div');
     el.contentEditable = 'true'; el.style.cssText = 'position:fixed;left:-9999px;top:0;white-space:pre-wrap';
     el.innerHTML = doc; document.body.appendChild(el);
@@ -9404,14 +9404,181 @@ function copyRich(html, txt, okMsg, rtf){
     r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r);
     let good = false; try{ good = document.execCommand('copy'); }catch(e){}
     sel.removeAllRanges(); el.remove();
-    if(good) ok(); else if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, ko); else ko();
+    if(good) fin(); else if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(fin, ko); else ko();
   };
+  const okR = rtf ? () => { ok(); crRtfInfo(rtf); } : ok;                                   // hors Firefox : pas de RTF, on l'explique
   if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
     navigator.clipboard.write([new ClipboardItem({
       'text/plain': new Blob([txt], {type:'text/plain'}),
       'text/html':  new Blob([doc],  {type:'text/html'})
-    })]).then(ok, viaSelection);
-  } else viaSelection();
+    })]).then(okR, ()=>viaSelection(okR));
+  } else viaSelection(okR);
+}
+
+/* =====================================================================
+   TEXTE RÉDIGÉ MODIFIABLE À LA MAIN (13.7.0)
+   La synthèse, le CRH et les comptes rendus des cadres « maladie chronique » et « expertise » se modifient directement à l'écran : on clique
+   dans le texte et on écrit (Ctrl+B gras, Ctrl+U souligné, ou les boutons). Le texte modifié est gardé avec la fiche (REC.d.cr_man[type] :
+   {html, base}) et c'est lui qui est copié et imprimé. Il ne suit plus la fiche : si la fiche change ensuite (base : l'empreinte du texte de
+   l'application au moment de la première modification), un bandeau le signale et propose de revenir au texte de l'application.
+   Un collage dans le texte n'apporte que du texte brut (pas la mise en forme d'une autre page). Le texte court pour avis spécialisé n'est pas
+   concerné : il est recalculé d'après la fiche. Le texte modifié ne va pas dans le fichier de données (CSV) ; il va dans le JSON de la fiche.
+   ===================================================================== */
+const CR_KINDS = {
+  syn:{nom:'la synthèse',  gen:()=>blocksHTML(narrativeBlocks())},
+  crh:{nom:'le CRH',       gen:()=>blocksHTML(crhBlocks())},
+  chr:{nom:'le compte rendu', gen:()=>blocksHTML(chrCRBlocks(REC.d))},
+  exp:{nom:'le compte rendu', gen:()=>blocksHTML(expCRBlocks(REC.d))}
+};
+const crHash = s => { let h = 5381; s = String(s || ''); for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const crMan = k => { const m = REC && REC.d.cr_man; return (m && m[k] && typeof m[k].html === 'string') ? m[k] : null; };
+/* le HTML d'un texte modifié, réduit à ce que la copie et l'impression savent rendre : paragraphes, retours à la ligne, gras, souligné, italique,
+   rouge (anomalie de biologie), tableaux ; tout le reste devient son texte */
+function crClean(html){
+  const doc = new DOMParser().parseFromString('<div>'+String(html || '')+'</div>', 'text/html'), src = doc.body.firstChild;
+  const OK = {P:'p', DIV:'p', BR:'br', B:'b', STRONG:'b', U:'u', I:'i', EM:'i', TABLE:'table', TBODY:'tbody', THEAD:'tbody', TR:'tr', TD:'td', TH:'th', SPAN:'span', SMALL:'span', FONT:'span'};
+  const out = document.createElement('div');
+  const walk = (n, into) => n.childNodes.forEach(c=>{
+    if(c.nodeType === 3){ into.appendChild(document.createTextNode(c.nodeValue)); return; }
+    if(c.nodeType !== 1) return;
+    const t = OK[c.tagName];
+    if(!t){ walk(c, into); return; }
+    const e = document.createElement(t);
+    const st = (c.getAttribute('style') || '').toLowerCase(), col = (c.getAttribute('color') || '').toLowerCase();
+    if(/color\s*:\s*(#c00000|#c00|red|rgb\(\s*192\s*,\s*0\s*,\s*0\s*\))/.test(st) || col==='#c00000' || col==='red') e.setAttribute('style', 'color:#c00000');
+    if(/font-weight\s*:\s*(bold|[6-9]00)/.test(st) && t==='span'){ const b = document.createElement('b'); into.appendChild(b); walk(c, b); return; }
+    if(/text-decoration[^;]*underline/.test(st) && t==='span'){ const u = document.createElement('u'); into.appendChild(u); walk(c, u); return; }
+    if(t==='table') e.setAttribute('style', BT.tbl);
+    if(t==='td') e.setAttribute('style', /text-align\s*:\s*left/.test(st) ? BT.tl : BT.td);
+    if(t==='th') e.setAttribute('style', BT.th);
+    into.appendChild(e);
+    if(t !== 'br') walk(c, e);
+  });
+  walk(src, out);
+  return out.innerHTML;
+}
+/* le texte affiché, copié et imprimé : le texte modifié s'il y en a un, sinon celui de l'application */
+function crHTML(k){ const m = crMan(k); return m ? m.html : CR_KINDS[k].gen(); }
+function crSynHTML(){ return crHTML('syn'); }
+/* le bandeau au-dessus d'un texte modifié */
+function crBar(k, gen){
+  const m = crMan(k);
+  if(!m) return '<div class="crbar" style="font-size:12px;color:var(--ink2);margin:0 0 4px">Texte modifiable : cliquez dans le texte pour le corriger '+
+    '(<b>Ctrl+B</b> gras, <b>Ctrl+U</b> souligné). La correction est gardée avec la fiche, copiée et imprimée.</div>';
+  let change = false; try{ change = crHash(gen!=null ? gen : CR_KINDS[k].gen()) !== m.base; }catch(e){}
+  return '<div class="note crbar" style="margin:0 0 6px;background:#fff8e1;border-color:#e6c766"><b>Texte modifié à la main</b> : il ne suit plus la fiche'+
+    (change ? ' — <b style="color:#b45309">la fiche a changé depuis la modification</b>' : '')+'. '+
+    '<button type="button" class="mini" onmousedown="event.preventDefault()" onclick="document.execCommand(\'bold\')"><b>G</b></button> '+
+    '<button type="button" class="mini" onmousedown="event.preventDefault()" onclick="document.execCommand(\'underline\')"><u>S</u></button> '+
+    '<button type="button" class="mini" onclick="crReset(\''+k+'\')">Revenir au texte de l’application</button></div>';
+}
+/* l'élément éditable d'un texte : contenteditable, collage en texte brut, chaque frappe gardée */
+const crAttrs = k => ' contenteditable="true" spellcheck="true" data-cr="'+k+'" oninput="crInput(\''+k+'\',this)" onpaste="crPaste(event)" '+
+  'style="outline:none;border:1px dashed transparent;border-radius:4px;padding:2px 4px" onfocus="this.style.borderColor=\'#9db4d0\'" onblur="this.style.borderColor=\'transparent\';crBlur(\''+k+'\')"';
+function crInput(k, el){
+  if(!REC) return;
+  const m = crMan(k);
+  let base = m ? m.base : ''; if(!m){ try{ base = crHash(CR_KINDS[k].gen()); }catch(e){} }
+  REC.d.cr_man = Object.assign({}, REC.d.cr_man || {}); REC.d.cr_man[k] = {html:el.innerHTML, base:base};
+  touch();
+  if(!m){ const bar = el.parentNode && el.parentNode.querySelector('.crbar[data-k="'+k+'"]'); if(bar) bar.outerHTML = crBarWrap(k); }
+}
+/* à la sortie du texte : le HTML nettoyé (ce que la copie sait rendre) */
+function crBlur(k){ const m = crMan(k); if(!m) return; const c = crClean(m.html); if(c !== m.html){ m.html = c; } }
+function crPaste(e){
+  const t = (e.clipboardData || window.clipboardData).getData('text/plain'); if(t==null) return;
+  e.preventDefault(); document.execCommand('insertText', false, t);
+}
+const crBarWrap = (k, gen) => crBar(k, gen).replace('class="', 'data-k="'+k+'" class="');
+function crReset(k){
+  if(!crMan(k)) return;
+  if(!confirm('Revenir au texte rédigé par l’application ? Vos corrections de '+CR_KINDS[k].nom+' seront perdues.')) return;
+  delete REC.d.cr_man[k]; if(!Object.keys(REC.d.cr_man).length) delete REC.d.cr_man;
+  touch();
+  if(k==='syn') renderSynth(); else if(k==='crh') renderCRH(); else if(k==='chr') chrCRVoir(); else if(k==='exp') expCRVoir();
+  toast('Texte de l’application rétabli');
+}
+/* ---------- copie d'un texte (modifié ou non) ---------- */
+/* le texte brut d'un HTML : paragraphes séparés par une ligne vide, cellules d'un tableau par des tabulations */
+function htmlPlain(html){
+  const d = new DOMParser().parseFromString('<div>'+html+'</div>', 'text/html').body.firstChild;
+  let o = '';
+  const walk = n => n.childNodes.forEach(c=>{
+    if(c.nodeType === 3){ o += c.nodeValue.replace(/\s+/g, ' '); return; }
+    if(c.nodeType !== 1) return;
+    const t = c.tagName;
+    if(t==='BR'){ o += '\n'; return; }
+    if(t==='TR'){ const cs = [...c.children].map(x=>x.textContent.replace(/\s+/g, ' ').trim()); o += cs.join('\t')+'\n'; return; }
+    if(t==='P' || t==='DIV' || t==='TABLE'){ if(o && !/\n$/.test(o)) o += '\n'; walk(c); if(!/\n$/.test(o)) o += '\n'; o += '\n'; return; }
+    walk(c);
+  });
+  walk(d);
+  return o.replace(/[ \t]+\n/g, m=>m.indexOf('\t')>=0 ? m : '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+/* le RTF d'un HTML (celui de crClean) : même rendu que blocksRTF (Calibri 11, titres gras soulignés, tableaux bordés, rouge des anomalies) */
+function htmlRTF(html){
+  const d = new DOMParser().parseFromString('<div>'+html+'</div>', 'text/html').body.firstChild;
+  const txt = s => rtfEsc(String(s).replace(/\s+/g, ' '));
+  const inl = n => { let o = ''; n.childNodes.forEach(c=>{
+    if(c.nodeType === 3){ o += txt(c.nodeValue); return; }
+    if(c.nodeType !== 1) return;
+    const t = c.tagName, rouge = /c00000/i.test(c.getAttribute('style') || '');
+    if(t==='BR'){ o += '\\line '; return; }
+    if(t==='TABLE') return;
+    const pre = (t==='B' || t==='STRONG' ? '\\b' : '')+(t==='U' ? '\\ul' : '')+(t==='I' || t==='EM' ? '\\i' : '')+(rouge ? '\\cf1' : '');
+    o += pre ? '{'+pre+' '+inl(c)+'}' : inl(c);
+  }); return o; };
+  const table = tb => {
+    const R = [...tb.querySelectorAll('tr')]; if(!R.length) return '';
+    const n = Math.max(...R.map(r=>r.children.length)), wd = [2300];
+    for(let i = 1; i < n; i++) wd.push(i===1 ? 1500 : i===2 ? 1300 : 1250);
+    const cx = []; let x = 0; wd.forEach(w=>{ x += w; cx.push(x); });
+    const brd = '\\clbrdrt\\brdrs\\brdrw10\\clbrdrl\\brdrs\\brdrw10\\clbrdrb\\brdrs\\brdrw10\\clbrdrr\\brdrs\\brdrw10';
+    return R.map(r=>{ const C = [...r.children], head = C.length && C.every(c=>c.tagName==='TH');
+      return '\\trowd\\trgaph55\\trleft0'+C.map((c, i)=>brd+(head ? '\\clcbpat2' : '')+'\\clvertalc\\cellx'+cx[i]).join('')+
+        C.map((c, i)=>'\\pard\\intbl'+(i ? '\\qc' : '\\ql')+'\\fs18 '+(head ? '{\\b '+inl(c)+'}' : inl(c))+'\\cell').join('')+'\\row';
+    }).join('\r\n')+'\r\n\\pard\\sa120\\fs22\\par';
+  };
+  const o = [];
+  const block = n => n.childNodes.forEach(c=>{
+    if(c.nodeType === 3){ if(c.nodeValue.trim()) o.push('\\pard\\sa120\\fs22 '+txt(c.nodeValue)+'\\par'); return; }
+    if(c.nodeType !== 1) return;
+    if(c.tagName==='TABLE'){ o.push(table(c)); return; }
+    if(c.querySelector && c.querySelector('table')){ block(c); return; }        // un conteneur de tableau (défilement horizontal)
+    if(c.tagName==='P' || c.tagName==='DIV'){ const s = inl(c); if(s.trim()) o.push('\\pard\\sa120\\fs22 '+s+'\\par'); return; }
+    o.push('\\pard\\sa120\\fs22 '+inl({childNodes:[c]})+'\\par');
+  });
+  block(d);
+  return '{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0\\deflang1036{\\fonttbl{\\f0\\fnil\\fcharset0 Calibri;}}{\\colortbl;\\red192\\green0\\blue0;\\red230\\green235\\blue242;}\\viewkind4\\f0\\fs22\r\n'+
+         o.join('\r\n')+'\r\n}';
+}
+/* copier un texte : le texte modifié s'il y en a un, sinon les blocs de l'application (B) avec leur RTF éprouvé */
+function crCopy(k, Bf, msg){
+  const m = crMan(k);
+  if(m){ const h = crClean(m.html); copyRich(h, htmlPlain(h), msg, htmlRTF(h)); return true; }
+  const B = Bf(); if(!B.length) return false;
+  copyRich(blocksHTML(B), blocksPlain(B), msg, blocksRTF(B)); return true;
+}
+/* ---------- copie hors Firefox : pas de RTF possible (13.7.0) ----------
+   Edge et Chrome ne laissent pas une page web écrire le format RTF dans le presse-papiers (seulement le texte brut et le HTML). Un éditeur de
+   dossier patient qui ne lit que le RTF (contrôle RichEdit de Windows) colle alors le texte brut : ni tableau, ni gras, ni souligné. Après une
+   copie hors Firefox, une fenêtre l'explique (une fois, tant qu'on ne coche pas « ne plus afficher ») et propose le même texte en fichier .rtf. */
+let CR_RTF = null;
+function crRtfInfo(rtf){
+  CR_RTF = rtf;
+  let off = false; try{ off = localStorage.getItem('adp_rtf_info')==='0'; }catch(e){}
+  if(off) return;
+  modalHTML('<div style="max-width:640px"><h3>Copié, mais sans le format RTF</h3>'+
+    '<p>Ce navigateur (Edge, Chrome) ne permet pas à une page web de mettre le format <b>RTF</b> dans le presse-papiers : seuls le texte brut et le HTML y sont. '+
+    'Un éditeur de dossier patient qui ne lit que le RTF — c’est ce que suggère le passage obligé par Word — colle alors le texte sans tableau, sans gras ni souligné.</p>'+
+    '<p><b>1. Le plus simple : ouvrir ADP dans Firefox.</b> Le bouton « copier » y écrit aussi le RTF ; le collage dans le logiciel médical garde tableaux, gras et souligné, sans passer par Word.</p>'+
+    '<p><b>2. Sinon : le texte en fichier .rtf</b>, à insérer dans le logiciel médical s’il propose d’insérer un document, ou à ouvrir (Word) pour le copier.</p>'+
+    '<div class="af-btns"><button class="tb gd" onclick="crRtfDl()">Télécharger en .rtf</button></div>'+
+    '<label style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" onchange="try{localStorage.setItem(\'adp_rtf_info\', this.checked ? \'0\' : \'1\')}catch(e){}"> Ne plus afficher ce message</label></div>');
+}
+function crRtfDl(){
+  if(!CR_RTF){ toast('Copiez d’abord un texte'); return; }
+  dlBlob('compte-rendu-'+today()+'.rtf', new Blob([CR_RTF], {type:'application/rtf'}));
 }
 
 /* =====================================================================
@@ -9702,8 +9869,10 @@ function renderCRH(){
     el.innerHTML = '<span style="color:var(--ink2)">Renseignez le numéro de dossier : le compte rendu est écrit à partir de toutes les fiches de ce dossier.</span>';
     return;
   }
-  const B = crhBlocks(), n = crhFiches().length;
-  el.innerHTML = B.length ? blocksHTML(B) : '<span style="color:var(--ink2)">Rien à rédiger pour l’instant.</span>';
+  const B = crhBlocks(), n = crhFiches().length, gen = B.length ? blocksHTML(B) : '', m = crMan('crh'), bar = $('#crh_bar');
+  if(document.activeElement !== el && !el.contains(document.activeElement))
+    el.innerHTML = m ? m.html : (gen || '<span style="color:var(--ink2)" contenteditable="false">Rien à rédiger pour l’instant.</span>');
+  if(bar) bar.innerHTML = gen || m ? crBarWrap('crh', gen) : '';
   const c = $('#crhn'); if(c) c.textContent = n+' fiche'+(n>1?'s':'')+' du dossier';
 }
 function scheduleCRH(){ if(!$('#crh')) return; clearTimeout(CRH_T); CRH_T = setTimeout(renderCRH, 450); }
@@ -9716,12 +9885,10 @@ function crhBlock(){
     '<b>toutes les fiches de ce dossier</b> : histoire et examen d’admission, prise en charge, examens paracliniques réunis, évolution horodatée '+
     '(améliorations, aggravations, autres modifications d’une fiche à l’autre), examen de sortie, évolution des scores, diagnostic retenu, examens à réaliser '+
     'secondairement et inaptitude à la plongée. <b>Gras</b> : ce qui est anormal. Collez-le dans le dossier du patient, puis relisez-le.</div>'+
-    '<div id="crh" class="rich"></div></div></div>';
+    '<div id="crh_bar"></div><div id="crh" class="rich"'+crAttrs('crh')+'></div></div></div>';
 }
 function copyCRH(){
-  const B = crhBlocks();
-  if(!B.length){ toast('Rien à copier : renseignez le numéro de dossier'); return; }
-  copyRich(blocksHTML(B), blocksPlain(B), 'CRH copié', blocksRTF(B));
+  if(!crCopy('crh', crhBlocks, 'CRH copié')) toast('Rien à copier : renseignez le numéro de dossier');
 }
 
 /* Le paragraphe d'évolution destiné au compte rendu de sortie.
@@ -9773,15 +9940,20 @@ function evolBox(){
    (t ? esc(t) : "Renseignez l'encart : le paragraphe s'écrit tout seul et se recopie dans le CRH.")+'</div></div>';
 }
 function renderSynth(){ const el=$('#synth'), B = (el || $('#avisbox')) ? narrativeBlocks() : null;
-  if(el) el.innerHTML=(B ? blocksHTML(B) : '') ||
-    '<span style="color:var(--ink2)">Renseignez la fiche : la synthèse s\'écrit toute seule.</span>';
+  /* 13.7.0 : le texte modifié à la main est affiché tel quel ; pendant qu'on écrit dedans, il n'est pas redessiné */
+  if(el){
+    const gen = B ? blocksHTML(B) : '', m = crMan('syn'), bar = $('#synth_bar');
+    if(document.activeElement !== el && !el.contains(document.activeElement))
+      el.innerHTML = m ? m.html : (gen || '<span style="color:var(--ink2)" contenteditable="false">Renseignez la fiche : la synthèse s\'écrit toute seule.</span>');
+    if(bar) bar.innerHTML = gen || m ? crBarWrap('syn', gen) : '';
+  }
   renderAvis(B);
   scheduleCRH();
   coBoxes();
   const ev=$('#evolp'); if(ev) ev.textContent = evolTexte() ||
     "Renseignez l'encart : le paragraphe s'écrit tout seul et se recopie dans le CRH.";
 }
-function copySynth(){ const B = narrativeBlocks(); copyRich(blocksHTML(B), blocksPlain(B), 'Synthèse copiée', blocksRTF(B)); }
+function copySynth(){ if(!crCopy('syn', narrativeBlocks, 'Synthèse copiée')) toast('Rien à copier'); }
 
 /* =====================================================================
    AVIS SPÉCIALISÉ RÉSURGENCES : LE TEXTE COURT DE LA CONSULTATION INITIALE
@@ -10603,7 +10775,7 @@ function buildPrint(){
                          (d.orientation===ORIENT_HDJ&&hdjLieuTxt(d)?' — hébergement '+esc(hdjLieuTxt(d)):''))+
      (d.orientation_txt?pline("Précisions sur l'orientation",esc(d.orientation_txt).replace(/\n/g,'<br>')):'')+
      (d.notes?pline('Commentaires',esc(d.notes).replace(/\n/g,'<br>')):'')+'</div></div>';
-  h+='<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+narrativeHTML()+'</div></div>';
+  h+='<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+crSynHTML()+'</div></div>';
   h+='<div style="font-size:7pt;text-align:right;margin-top:1.5mm;color:#444">Fiche '+esc(REC.id)+
      ' — éditée le '+frDate(iso(new Date()))+' à '+hhmm(new Date())+'</div>';
   h+='</div>';
@@ -11129,7 +11301,7 @@ function sortedDB(){
    l'explique (diagnostic) et propose ce qui fonctionne : « Exporter tout en JSON » (dossier choisi, ou archive
    ZIP), téléchargement du JSON à chaque enregistrement, import d'un dossier ou d'une archive.
    ===================================================================== */
-const APP_VERSION = '13.6.0';
+const APP_VERSION = '13.7.0';
 /* hasPicker teste une fonction de l'API au moment de s'en servir : une extension ou un réglage du navigateur peut la retirer */
 const hasPicker = name => { try{ return typeof window[name] === 'function'; }catch(e){ return false; } };
 let FSA = hasPicker('showDirectoryPicker');
@@ -14029,6 +14201,11 @@ function openFiches(){
 /* ---------- aide ---------- */
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
+  '<p><b>Nouveautés de la 13.7.0 : texte rédigé modifiable ; copie vers le logiciel médical.</b> La synthèse, le CRH et les comptes rendus des cadres maladie chronique et expertise '+
+  'se corrigent directement à l’écran : cliquez dans le texte et écrivez (Ctrl+B gras, Ctrl+U souligné). La correction est gardée avec la fiche, copiée et imprimée ; '+
+  'un bandeau signale que le texte ne suit plus la fiche (et si la fiche a changé depuis), avec « Revenir au texte de l’application ». '+
+  'Copie : seul <b>Firefox</b> permet à une page web d’écrire le format RTF, que lisent les éditeurs de dossier patient ; dans Edge ou Chrome, le collage n’y garde ni tableau, ni gras, ni souligné. '+
+  'Après une copie dans Edge ou Chrome, une fenêtre l’explique et propose le texte en fichier .rtf.</p>'+
   '<p><b>Nouveautés de la 13.6.0 : numéros de téléphone espacés ; « examen normal » sans les facteurs favorisants.</b> '+
   'Les numéros de téléphone (patient, club, personne à prévenir, médecin traitant, adresseur, service dans le planning) s’écrivent avec des espaces, à la sortie du champ : '+
   '06 12 34 56 78, +33 6 12 34 56 78, 00 33 6 12 34 56 78. Un numéro étranger (+ ou 00) garde l’indicatif du pays et le découpage saisi (+44 20 7946 0958) ; saisi d’un bloc, il est découpé par deux. '+
@@ -15659,7 +15836,7 @@ function chrPrint(){
     pspec('chr_adr','Indication et adressage')+pspec('off_just','Justification de l’indication (hors indications reconnues)')+pspec(['ident2','plongeur'],'Terrain du patient')+pcontacts()+pspec('constantes','Constantes')+pspec('general','Examen clinique général')+pspec('orl','ORL')+pied+'</div>';
   h += '<div class="pg"><div class="phead" style="font-size:10.5pt">CONTRE-INDICATIONS, EXAMENS ET PRESCRIPTION</div>'+idb+
     pspec('chr_ci','Contre-indications à l’OHB')+pspec('examens','Examens complémentaires')+pspec('chr_presc','Conclusion et prescription d’OHB')+pspec('off_decision','Avis collégial, consentement et évaluation')+
-    '<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+narrativeHTML()+'</div></div>'+pied+'</div>';
+    '<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+crSynHTML()+'</div></div>'+pied+'</div>';
   return h;
 }
 
@@ -16091,8 +16268,8 @@ function chrCRBox(){
     ' <button type="button" class="mini" onclick="chrCRVoir()">voir le compte rendu</button> <button type="button" class="mini" onclick="chrCRCopier()">copier</button>'+
     '<div style="color:var(--ink2);font-size:12px;margin-top:4px">Le compte rendu est aussi la première page du document imprimé (bouton PDF) de la consultation initiale.</div></div>';
 }
-function chrCRVoir(){ modalHTML('<div class="psyn" style="max-width:760px">'+blocksHTML(chrCRBlocks(REC.d))+'</div><div class="af-btns"><button class="tb gd" onclick="chrCRCopier()">Copier</button></div>'); }
-function chrCRCopier(){ const B = chrCRBlocks(REC.d); copyRich(blocksHTML(B), blocksPlain(B), 'Compte rendu copié', blocksRTF(B)); }
+function chrCRVoir(){ modalHTML('<div style="max-width:760px">'+crBarWrap('chr')+'<div class="psyn"'+crAttrs('chr')+'>'+crHTML('chr')+'</div></div><div class="af-btns"><button class="tb gd" onclick="chrCRCopier()">Copier</button></div>'); }
+function chrCRCopier(){ crCopy('chr', ()=>chrCRBlocks(REC.d), 'Compte rendu copié'); }
 /* ---------- consultation d'expertise (12.8.1) ---------- */
 const expLab = (L, v) => (L.find(o=>o.v===v) || {}).l || '';
 function expMotifTexte(d){
@@ -16159,8 +16336,8 @@ function expCRBox(){
     ' <button type="button" class="mini" onclick="expCRVoir()">voir le compte rendu</button> <button type="button" class="mini" onclick="expCRCopier()">copier</button>'+
     '<div style="color:var(--ink2);font-size:12px;margin-top:4px">Le compte rendu est aussi la première page du document imprimé. Ce n’est pas un certificat d’aptitude réglementaire : celui-ci garde son propre modèle.</div></div>';
 }
-function expCRVoir(){ modalHTML('<div class="psyn" style="max-width:760px">'+blocksHTML(expCRBlocks(REC.d))+'</div><div class="af-btns"><button class="tb gd" onclick="expCRCopier()">Copier</button></div>'); }
-function expCRCopier(){ const B = expCRBlocks(REC.d); copyRich(blocksHTML(B), blocksPlain(B), 'Compte rendu copié', blocksRTF(B)); }
+function expCRVoir(){ modalHTML('<div style="max-width:760px">'+crBarWrap('exp')+'<div class="psyn"'+crAttrs('exp')+'>'+crHTML('exp')+'</div></div><div class="af-btns"><button class="tb gd" onclick="expCRCopier()">Copier</button></div>'); }
+function expCRCopier(){ crCopy('exp', ()=>expCRBlocks(REC.d), 'Compte rendu copié'); }
 function expPrint(){
   const d = REC.d;
   const idb = '<div class="pid">'+pid('Nom',d.nom)+pid('Prénom',d.prenom)+pid('Sexe',lab('sexe'))+pid('Date de naissance',frDate(d.ddn))+pid('N° de dossier',d.dossier)+pid('Âge',ageFr(d))+
@@ -16170,7 +16347,7 @@ function expPrint(){
   h += '<div class="pg"><div class="phead">'+docTitre()+'</div>'+idb+pspec('exp_motif','Motif de l’expertise')+pspec(['ident2','plongeur'],'Le plongeur')+pcontacts()+pied+'</div>';
   h += '<div class="pg"><div class="phead" style="font-size:10.5pt">EXAMEN ET AVIS</div>'+idb+pspec('general','Examen clinique général')+pspec('orl','ORL')+pspec('vestib','Examen vestibulaire')+pspec('consc','Conscience')+pspec('fsup','Fonctions supérieures')+
        pspec('refsup','Réflexes — membres supérieurs')+pspec('refinf','Réflexes — membres inférieurs')+pspec('force','Motricité et force motrice')+pspec('coord','Coordination, équilibre et marche')+
-       pspec('examens','Examens complémentaires')+pspec('exp_concl','Avis d’expertise')+'<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+narrativeHTML()+'</div></div>'+pied+'</div>';
+       pspec('examens','Examens complémentaires')+pspec('exp_concl','Avis d’expertise')+'<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+crSynHTML()+'</div></div>'+pied+'</div>';
   return h;
 }
 /* ---------- consultation hors indications reconnues, off-label (12.7.1) ---------- */
@@ -16263,7 +16440,7 @@ function urgPrint(){
   let h = '<div class="pg"><div class="phead">'+docTitre()+'</div>'+idb+pspec('entree')+pspec(['ident2','plongeur'],'Terrain du patient')+pspec('urg_ind','Indication et contexte')+pcontacts()+pied+'</div>';
   h += '<div class="pg"><div class="phead" style="font-size:10.5pt">EXAMEN, DÉCISION ET PRISE EN CHARGE</div>'+idb+pspec('general','Examen clinique général')+pspec('consc','Conscience')+pspec('orl','ORL')+pspec('chr_ci','Contre-indications à l’OHB')+
        pspec('urg_concl','Décision d’OHB et délai')+pspec('recomp','Recompression')+pspec('examens','Examens complémentaires')+pspec('prescriptions','Prescriptions')+pspec('concl','Orientation et commentaires')+
-       '<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+narrativeHTML()+'</div></div>'+pied+'</div>';
+       '<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+crSynHTML()+'</div></div>'+pied+'</div>';
   return h;
 }
 /* ---------- embolie gazeuse (12.5.1) ---------- */
@@ -16324,7 +16501,7 @@ function embPrint(){
   h += '<div class="pg"><div class="phead">EXAMEN CLINIQUE</div>'+idb+pspec('general','Examen clinique général')+pspec('consc','Conscience')+pspec('fsup','Fonctions supérieures')+pspec('refsup','Réflexes — membres supérieurs')+
        pspec('refinf','Réflexes — membres inférieurs')+pspec('force','Motricité et force motrice')+pspec('coord','Coordination, équilibre et marche')+pspec('concl_ex','Conclusion de l’examen clinique')+pied+'</div>';
   h += '<div class="pg"><div class="phead" style="font-size:10.5pt">PRISE EN CHARGE</div>'+idb+pspec('emb_delai_s','Délai jusqu’à la recompression')+pspec('recomp','Recompression')+pspec('actes','Actes')+pspec('examens','Examens complémentaires')+pspec('prescriptions','Prescriptions')+
-       pspec('concl','Orientation et commentaires')+'<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+narrativeHTML()+'</div></div>'+pied+'</div>';
+       pspec('concl','Orientation et commentaires')+'<div class="pbox"><h4>SYNTHÈSE</h4><div class="pb psyn">'+crSynHTML()+'</div></div>'+pied+'</div>';
   return h;
 }
 /* score ASIA dans les comptes rendus (12.8.3) : 1 = à masquer (diagnostic retenu autre qu'un accident de désaturation médullaire), 0 = à garder (ADD médullaire), null = diagnostic non posé ou ADD sans type */

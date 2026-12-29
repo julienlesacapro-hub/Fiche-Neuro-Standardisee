@@ -1,4 +1,16 @@
-# ADP — accident de plongée, version 13.6.0 (version principale)
+# ADP — accident de plongée, version 13.7.0 (version principale)
+
+> **Texte rédigé modifiable ; copie vers le logiciel médical (13.7.0).**
+> - **Modifier le texte** : la synthèse, le CRH et les comptes rendus des cadres « maladie chronique » et « expertise » se corrigent directement
+>   à l'écran (cliquer dans le texte ; Ctrl+B gras, Ctrl+U souligné, ou les boutons G et S). La correction est gardée avec la fiche (fichier JSON,
+>   pas le fichier de données CSV), et c'est elle qui est copiée et imprimée. Un bandeau rappelle que le texte ne suit plus la fiche, signale si
+>   la fiche a changé depuis, et propose « Revenir au texte de l'application ». Un collage dans le texte n'apporte que du texte brut. Le texte
+>   court pour avis spécialisé reste calculé d'après la fiche.
+> - **Copier vers le logiciel médical** : les éditeurs de dossier patient fondés sur le contrôle RichEdit de Windows ne lisent que le format RTF
+>   (d'où le détour par Word, qui le fournit). Seul **Firefox** permet à une page web d'écrire le RTF dans le presse-papiers : ADP l'y met déjà ;
+>   le collage garde alors tableaux, gras et souligné. **Edge et Chrome** ne le permettent pas (seulement texte brut et HTML) : après
+>   une copie, une fenêtre l'explique et propose le même texte en fichier **.rtf** (« ne plus afficher » possible).
+
 
 > **Numéros de téléphone espacés ; « examen normal » sans les facteurs favorisants (13.6.0).**
 > - **Téléphones** (patient, club, personne à prévenir, médecin traitant, contact de l'adresseur, téléphone du service dans le planning et
