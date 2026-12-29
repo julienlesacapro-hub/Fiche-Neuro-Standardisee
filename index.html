@@ -9571,7 +9571,8 @@ function crRtfInfo(rtf){
   modalHTML('<div style="max-width:640px"><h3>Copié, mais sans le format RTF</h3>'+
     '<p>Ce navigateur (Edge, Chrome) ne permet pas à une page web de mettre le format <b>RTF</b> dans le presse-papiers : seuls le texte brut et le HTML y sont. '+
     'Un éditeur de dossier patient qui ne lit que le RTF — c’est ce que suggère le passage obligé par Word — colle alors le texte sans tableau, sans gras ni souligné.</p>'+
-    '<p><b>1. Le plus simple : ouvrir ADP dans Firefox.</b> Le bouton « copier » y écrit aussi le RTF ; le collage dans le logiciel médical garde tableaux, gras et souligné, sans passer par Word.</p>'+
+    '<p><b>1. Le plus simple : utiliser ADP dans Firefox.</b> Le bouton « copier » y écrit aussi le RTF ; le collage dans le logiciel médical garde tableaux, gras et souligné, sans passer par Word. '+
+    'Sous Windows, Firefox 143 ou plus récent installe ADP comme une application (icône d’ajout à la barre des tâches) ; la marche à suivre, et ce qui change (dossier de données, dictée), est dans le menu « Installation » ouvert depuis Firefox.</p>'+
     '<p><b>2. Sinon : le texte en fichier .rtf</b>, à insérer dans le logiciel médical s’il propose d’insérer un document, ou à ouvrir (Word) pour le copier.</p>'+
     '<div class="af-btns"><button class="tb gd" onclick="crRtfDl()">Télécharger en .rtf</button></div>'+
     '<label style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" onchange="try{localStorage.setItem(\'adp_rtf_info\', this.checked ? \'0\' : \'1\')}catch(e){}"> Ne plus afficher ce message</label></div>');
@@ -11301,7 +11302,7 @@ function sortedDB(){
    l'explique (diagnostic) et propose ce qui fonctionne : « Exporter tout en JSON » (dossier choisi, ou archive
    ZIP), téléchargement du JSON à chaque enregistrement, import d'un dossier ou d'une archive.
    ===================================================================== */
-const APP_VERSION = '13.7.0';
+const APP_VERSION = '13.8.0';
 /* hasPicker teste une fonction de l'API au moment de s'en servir : une extension ou un réglage du navigateur peut la retirer */
 const hasPicker = name => { try{ return typeof window[name] === 'function'; }catch(e){ return false; } };
 let FSA = hasPicker('showDirectoryPicker');
@@ -14201,6 +14202,9 @@ function openFiches(){
 /* ---------- aide ---------- */
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
+  '<p><b>Nouveautés de la 13.8.0 : ADP installable avec Firefox.</b> Sous Windows, Firefox 143 ou plus récent installe ADP comme une application (icône d’ajout à la barre des tâches, à droite de la barre d’adresse) : '+
+  'fenêtre à part, épinglée, et copie vers le logiciel médical avec tableaux, gras et souligné. Le menu « Installation », ouvert depuis Firefox, donne la marche à suivre, la solution si l’icône manque, '+
+  'ce qui change (pas d’écriture directe dans le dossier de données, pas de dictée intégrée) et comment reprendre les fiches saisies dans Edge (« Importer / Fusionner » › dossier de données).</p>'+
   '<p><b>Nouveautés de la 13.7.0 : texte rédigé modifiable ; copie vers le logiciel médical.</b> La synthèse, le CRH et les comptes rendus des cadres maladie chronique et expertise '+
   'se corrigent directement à l’écran : cliquez dans le texte et écrivez (Ctrl+B gras, Ctrl+U souligné). La correction est gardée avec la fiche, copiée et imprimée ; '+
   'un bandeau signale que le texte ne suit plus la fiche (et si la fiche a changé depuis), avec « Revenir au texte de l’application ». '+
@@ -14513,6 +14517,28 @@ async function pwaClearCache(){
   setTimeout(()=>location.reload(true), 700);
 }
 
+/* 13.8.0 : Firefox installe un site comme application sur Windows depuis la version 143 (« web apps », d'abord appelées « Taskbar Tabs ») :
+   fenêtre à part, épinglée dans la barre des tâches, raccourci dans le menu Démarrer ; il ne déclenche pas beforeinstallprompt, d'où ces
+   explications. Ce que Firefox n'a pas (écriture directe dans le dossier de données, dictée intégrée) et ce qu'il a en plus (copie RTF vers
+   un éditeur de dossier patient) est dit ici, avec le passage des fiches d'Edge à Firefox. */
+function pwaFirefoxHTML(){
+  const win = /Windows/.test(navigator.userAgent), v = +((/Firefox\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
+  return (win
+    ? '<p><b>Firefox sur Windows</b>'+(v ? ' (version '+v+' ici'+(v < 143 ? ' : <b style="color:#b45309">trop ancienne, 143 ou plus récente nécessaire</b>' : '')+')' : '')+'</p><ol>'+
+      '<li>Cliquez sur l’icône d’<b>ajout à la barre des tâches</b>, à droite de la barre d’adresse.</li>'+
+      '<li>ADP s’ouvre dans sa propre fenêtre, épinglée dans la barre des tâches ; un raccourci est ajouté au menu Démarrer.</li>'+
+      '</ol>'+
+      '<div class="note">Pas d’icône ? Vérifiez la version (menu &#9776; › Aide › À propos de Firefox). Sinon, tapez <code>about:config</code> dans la barre d’adresse, '+
+      'cherchez <code>browser.taskbarTabs.enabled</code> et mettez-le à <b>true</b>. Sur un poste géré par le service informatique, la fonction peut avoir été désactivée : demandez-lui.</div>'
+    : '<div class="note">Firefox n’installe une application web que sous <b>Windows</b> (version 143 ou plus récente). Sur cet ordinateur, utilisez ADP dans un onglet Firefox, ou installez-le avec Edge ou Chrome.</div>')+
+    '<div class="note" style="margin-top:8px"><b>Ce qui change avec Firefox</b><br>'+
+    '+ <b>Copie vers le logiciel médical</b> : tableaux, gras et souligné se collent directement (format RTF), sans passer par Word.<br>'+
+    '− <b>Dossier de données</b> : pas d’écriture directe dans un dossier. Cochez « Télécharger le JSON de la fiche à chaque enregistrement » (menu Dossier de données) '+
+    'et sauvegardez régulièrement (archive ZIP).<br>'+
+    '− <b>Dictée</b> : pas de dictée intégrée ; la dictée de Windows (touche Windows + H) fonctionne dans tous les champs.<br>'+
+    '<b>Fiches déjà saisies dans Edge</b> : chaque navigateur a sa propre base. Dans ADP sous Firefox, « Importer / Fusionner » › choisir le <b>dossier de données</b> '+
+    'qu’Edge alimente (ou une archive ZIP exportée depuis Edge) : les fiches sont reprises.</div>';
+}
 function openInstall(){
   const mode = pwaInstalled() ? 'installée'
              : (!pwaWeb() ? 'fichier local'
@@ -14540,6 +14566,8 @@ function openInstall(){
          'ouverture plein écran, fonctionnement hors ligne complet.</p>'+
          '<p><button class="tb pri" style="padding:11px 16px" onclick="closeModal();pwaInstall()">'+
          '&#11015; Installer l\'application</button></p>';
+  } else if(isFirefox()){
+    h += pwaFirefoxHTML();
   } else if(pwaIOS()){
     h += '<p><b>iPhone / iPad (Safari)</b></p><ol>'+
          '<li>Touchez le bouton <b>Partager</b> (carré avec flèche vers le haut).</li>'+
@@ -14552,6 +14580,8 @@ function openInstall(){
          'Menu &#8942; puis <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.</p>'+
          '<p><b>Ordinateur (Chrome, Edge)</b><br>'+
          'Icône d\'installation à droite de la barre d\'adresse, ou menu &#8942; &rsaquo; <b>Installer</b>.</p>'+
+         '<p><b>Ordinateur Windows (Firefox 143 ou plus récent)</b><br>'+
+         'Ouvrez ADP dans Firefox, puis l\'icône d\'ajout à la barre des tâches, à droite de la barre d\'adresse (détails : ouvrez ce menu depuis Firefox).</p>'+
          '<div class="note">Si rien n\'apparaît, la page n\'est pas servie en HTTPS ou l\'application est déjà installée.</div>';
   }
 

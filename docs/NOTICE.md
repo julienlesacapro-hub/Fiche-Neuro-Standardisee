@@ -1,4 +1,17 @@
-# ADP — accident de plongée, version 13.7.0 (version principale)
+# ADP — accident de plongée, version 13.8.0 (version principale)
+
+> **ADP installable avec Firefox (13.8.0).** Firefox installe un site comme application **sous Windows, depuis la version 143** (fonction « web
+> apps », d'abord appelée « Taskbar Tabs ») : icône d'ajout à la barre des tâches, à droite de la barre d'adresse ; l'application s'ouvre dans sa
+> fenêtre, épinglée, avec un raccourci dans le menu Démarrer. Icône absente : version trop ancienne (une version ESR 140 ne l'a pas), ou
+> `browser.taskbarTabs.enabled` à remettre à `true` dans `about:config`, ou fonction désactivée par le service informatique. Firefox ne propose pas
+> cette installation sous macOS ni Linux.
+> - **Avec Firefox** : la copie vers le logiciel médical garde tableaux, gras et souligné (RTF). En revanche, pas d'écriture directe dans le
+>   dossier de données (cocher « Télécharger le JSON de la fiche à chaque enregistrement » et sauvegarder en archive ZIP) et pas de dictée intégrée
+>   (dictée de Windows : touche Windows + H).
+> - **Fiches saisies dans Edge** : chaque navigateur a sa propre base ; sous Firefox, « Importer / Fusionner » › le dossier de données alimenté par
+>   Edge (ou une archive ZIP) les reprend.
+> - Le menu « Installation », ouvert depuis Firefox, donne ces explications et signale une version trop ancienne.
+
 
 > **Texte rédigé modifiable ; copie vers le logiciel médical (13.7.0).**
 > - **Modifier le texte** : la synthèse, le CRH et les comptes rendus des cadres « maladie chronique » et « expertise » se corrigent directement
