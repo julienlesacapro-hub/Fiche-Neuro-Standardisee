@@ -2937,7 +2937,9 @@ const SPEC = [
    hint:'Un délai court est un facteur de gravité. Calculé avec l’heure des 1ers symptômes saisie plus haut'}
 ]},
 
-{id:'plongee_prec', cadres:[1,2,3], t:'Paramètres de la plongée précédente', cols:2, page:2, only:[1],
+/* horsExam (13.6.0) : anamnèse de plongée, pas examen clinique : le bouton de la section reste, mais « examen normal » (allNormal) n'y touche pas
+   et ses réponses ne comptent pas parmi les items anormaux (anomalies, « Incohérence à vérifier ») */
+{id:'plongee_prec', cadres:[1,2,3], t:'Paramètres de la plongée précédente', cols:2, page:2, only:[1], horsExam:1,
  norm:{plp_faite:0}, f:[
   {k:'plp_faite', l:'Plongée dans les 24 heures précédentes', t:'choice', o:ON, full:1},
   {k:'plp_date', l:'Date', t:'date', dep:['plp_faite',[1]], sub:1},
@@ -2949,7 +2951,7 @@ const SPEC = [
   {k:'plp_interval', l:'Intervalle de surface (min)', t:'calc', full:1, dep:['plp_faite',[1]], sub:1}
 ]},
 
-{id:'facteurs', cadres:[1,2,3], t:'Facteurs favorisants', cols:2, page:2, only:[1],
+{id:'facteurs', cadres:[1,2,3], t:'Facteurs favorisants', cols:2, page:2, only:[1], horsExam:1,
  norm:{ff_proc:1,ff_progress:1,ff_entrainement:0,ff_ludion:0,ff_fatigue:0,ff_effort:0,ff_instruction:0,
        ff_insomnie:0,ff_exercice24:0,ff_froid:0,ff_deshydrat:0}, f:[
   {k:'ff_proc', l:'Respect de la procédure de décompression', t:'choice', o:NO},
@@ -4286,6 +4288,49 @@ function fmtMaj(s){ return String(s==null ? '' : s).toUpperCase(); }
 function fmtNom(s){ return fmtMaj(s); }
 function fmtPrenom(s){ return String(s==null ? '' : s).toLowerCase().replace(/(^|[\s-])(\S)/g, (m, a, c)=>a + c.toUpperCase()); }
 const FMT = {nom:fmtNom, prenom:fmtPrenom, examinateur:fmtMaj, medecin:fmtMaj, infirmier:fmtMaj};
+/* =====================================================================
+   NUMÉROS DE TÉLÉPHONE (13.6.0) : écrits avec des espaces, par groupes de deux chiffres.
+   - France : 06 12 34 56 78 ; +33 6 12 34 56 78 ; 00 33 6 12 34 56 78 (le « (0) » de « +33 (0)6… » est retiré).
+   - Étranger (+ ou 00) : l'indicatif du pays, puis le numéro par groupes de deux chiffres en partant de la fin (+44 20 79 46 09 58).
+     L'indicatif est lu selon le plan de numérotation de l'UIT (E.164) : 1 chiffre pour 1 et 7, 2 chiffres pour les indicatifs
+     20, 27, 30 à 34, 36, 39, 40, 41, 43 à 49, 51 à 58, 60 à 66, 81, 82, 84, 86, 90 à 95, 98, 3 chiffres pour les autres. Le découpage
+     du reste suit l'usage français : il ne reproduit pas l'usage de chaque pays.
+   - Un numéro court (15, 112, 3624) et le texte autour (« domicile », « poste 4512 », une adresse e-mail) restent tels quels.
+   La mise en forme se fait à la sortie du champ (pas pendant la frappe) et à l'ouverture d'une fiche plus ancienne. */
+const TEL_KEYS = ['tel', 'club_tel', 'pp_tel', 'mt_tel', 'chr_adr_contact'];
+const TEL_CC2 = new Set('20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98'.split(' '));
+const telPaires = n => { const g = []; for(let i = n.length; i > 0; i -= 2) g.unshift(n.slice(Math.max(0, i-2), i)); return g.join(' '); };
+/* un numéro (sans texte autour) mis en forme ; null s'il n'a pas l'allure d'un numéro de téléphone */
+function telUn(x){
+  let t = String(x).trim().replace(/\(0\)/g, ''), intl = '';
+  if(/^\+/.test(t)){ intl = '+'; t = t.slice(1).trim(); }
+  else if(/^0\s*0/.test(t)){ intl = '00'; t = t.replace(/^0\s*0\s*/, ''); }
+  if(/[^\d\s.\-]/.test(t)) return null;
+  const n = t.replace(/\D/g, '');
+  if(!intl && n.length > 10 && n[0]==='0' && n.length % 10 === 0) return n.match(/\d{10}/g).map(telPaires).join(' / ');   // deux numéros français à la suite
+  if(n.length < 6 || n.length > 15) return null;
+  if(!intl) return telPaires(n);
+  const cc = /^[17]/.test(n) ? n[0] : TEL_CC2.has(n.slice(0, 2)) ? n.slice(0, 2) : n.slice(0, 3), pre = intl==='+' ? '+'+cc : '00 '+cc;
+  if(cc==='33') return pre+' '+telPaires(n.slice(2));                                       // France : usage français
+  /* autre pays : les groupes tels qu'ils ont été saisis (l'usage de ce pays : +44 20 7946 0958), un bloc de plus de quatre chiffres
+     découpé par deux en partant de la fin ; saisi sans séparateur : tout le numéro par deux */
+  const G = t.split(/[\s.\-]+/).filter(Boolean);
+  if(G.length && G[0].indexOf(cc)===0) G[0] = G[0].slice(cc.length); else return pre+' '+telPaires(n.slice(cc.length));
+  return pre+' '+G.filter(Boolean).map(g=>g.length > 4 ? telPaires(g) : g).join(' ');
+}
+/* un champ de téléphone : chaque numéro du texte mis en forme, le reste inchangé */
+function fmtTel(v){
+  return String(v==null ? '' : v).replace(/(?:\+\s*|\b0\s*0\s*)?\d(?:[\d .\-]|\(0\))*\d/g, m=>{
+    const r = m.replace(/\D/g, '').length >= 6 ? telUn(m) : null;
+    return r || m;
+  });
+}
+function setTel(k, el){
+  const nv = fmtTel(el.value).trim();
+  if(nv !== el.value) el.value = nv;
+  if((REC.d[k] || '') !== nv) setRaw(k, nv);
+}
+
 function autofillFromDossier(){
   const before = PREV && PREV.id;
   PREV = prevFiche();
@@ -4479,6 +4524,8 @@ function orlAudio(){
 function computeAll(){
   const d = REC.d;
   Object.keys(FMT).forEach(k=>{ const v = d[k]; if(typeof v === 'string' && v){ const w = FMT[k](v); if(w !== v) d[k] = w; } });
+  { const ae = document.activeElement;                                                         // téléphones : sauf le champ en cours de frappe
+    TEL_KEYS.forEach(k=>{ const v = d[k]; if(typeof v === 'string' && v && !(ae && ae.id==='i_'+k)){ const w = fmtTel(v).trim(); if(w !== v) d[k] = w; } }); }
   /* l'heure d'un relevé de constantes saisie sans « : » (1145) avant la 9.5.2 s'écrit HH:MM, sans marquer la fiche modifiée */
   if(Array.isArray(d.cst)) d.cst.forEach(r=>{ if(r && typeof r.h === 'string'){ const hm = cstHeure(r.h); if(hm !== r.h) r.h = hm; } });
   /* fiche d'avant la 9.3.5 : l'ancienne case unique « ne pas mentionner les scores » est reprise dans les deux cases, une par score */
@@ -4838,8 +4885,9 @@ function fieldHTML(f){
         (f.mail?' inputmode="email" autocapitalize="off" spellcheck="false"':'')+
         (g!=null?' placeholder="'+esc(g)+'"':(f.ph?' placeholder="'+esc(f.ph)+'"':''))+
         (FMT[f.k] ? ' autocapitalize="'+(f.k==='prenom' ? 'words' : 'characters')+'" spellcheck="false"' : '')+
+        (TEL_KEYS.indexOf(f.k)>=0 && f.k!=='chr_adr_contact' ? ' inputmode="tel" autocomplete="off"' : '')+
         ' value="'+esc(v||'')+'" '+(FMT[f.k] ? 'oninput="setFmt(\''+f.k+'\',this,event)" onblur="setFmt(\''+f.k+'\',this)"'
-                                             : 'oninput="setRaw(\''+f.k+'\',this.value)"')+'>'+micHTML(f)+ghostBtn(f,g);
+                                             : 'oninput="setRaw(\''+f.k+'\',this.value)"'+(TEL_KEYS.indexOf(f.k)>=0 ? ' onblur="setTel(\''+f.k+'\',this)"' : ''))+'>'+micHTML(f)+ghostBtn(f,g);
   }
   if(f.k==='dossier'){
     ctl += '<button class="mini" style="margin-left:8px" onclick="openSubjectSearch()" '+
@@ -5360,7 +5408,7 @@ function secFill(s){
 }
 function anomalies(){
   const L=[];
-  SPEC.forEach(s=>{ if(!s.norm || !secForType(s)) return;
+  SPEC.forEach(s=>{ if(!s.norm || s.horsExam || !secForType(s)) return;           // horsExam : anamnèse, pas un item d'examen
     Object.keys(s.norm).forEach(k=>{ const v=REC.d[k];
       if(k==='sens_examinee'||k==='vns') return;
       const f = FIELDS[k];
@@ -5975,7 +6023,8 @@ function applyNormal(secId){
   pruneDeps(); touch(); renderForm(); toast('Section « '+s.t+' » renseignée comme normale');
 }
 function allNormal(){
-  SPEC.forEach(s=>{ if(s.norm && secForType(s)) Object.keys(s.norm).forEach(k=>{ if(!normHors(k)) REC.d[k]=s.norm[k]; }); });
+  /* les facteurs favorisants, les conditions environnementales et la plongée précédente (horsExam) ne font pas partie de l'examen clinique : non touchés */
+  SPEC.forEach(s=>{ if(s.norm && !s.horsExam && secForType(s)) Object.keys(s.norm).forEach(k=>{ if(!normHors(k)) REC.d[k]=s.norm[k]; }); });
   Object.keys(LIMB_DEF).forEach(l=>LIMBOPEN[l]=false);
   /* la grille sensitive ne tient pas dans un objet norm : 112 cases par modalité.
      Sans elle, « tout normal » laisserait le score ASIA incalculable. */
@@ -9709,7 +9758,7 @@ function copyEvol(){
 function dermBox(){
   const vide = '<span style="color:var(--ink2)">à renseigner (prochaine version)</span>';
   const L = [['biopsie','Biopsie cutanée'],['capillaro','Capillaroscopie']].map(x=>{
-    const a = DERM_ANNUAIRE[x[0]] || {}, tel = String(a.tel||'').trim(), pr = String(a.procedure||'').trim();
+    const a = DERM_ANNUAIRE[x[0]] || {}, tel = fmtTel(String(a.tel||'').trim()), pr = String(a.procedure||'').trim();
     return '<div style="margin-top:3px"><b>'+esc(x[1])+'</b> — numéro d’appel : '+(tel ? '<b>'+esc(tel)+'</b>' : vide)+' · procédure : '+(pr ? esc(pr) : vide)+'</div>';
   }).join('');
   return '<div class="note" id="dermbox" style="background:#f2f6fb;border-color:#c9d8ea;margin:6px 0"><b>Dermatologues de l’hôpital</b> : numéros d’appel et procédures pour réaliser facilement ces examens.'+L+'</div>';
@@ -11080,7 +11129,7 @@ function sortedDB(){
    l'explique (diagnostic) et propose ce qui fonctionne : « Exporter tout en JSON » (dossier choisi, ou archive
    ZIP), téléchargement du JSON à chaque enregistrement, import d'un dossier ou d'une archive.
    ===================================================================== */
-const APP_VERSION = '13.5.0';
+const APP_VERSION = '13.6.0';
 /* hasPicker teste une fonction de l'API au moment de s'en servir : une extension ou un réglage du navigateur peut la retirer */
 const hasPicker = name => { try{ return typeof window[name] === 'function'; }catch(e){ return false; } };
 let FSA = hasPicker('showDirectoryPicker');
@@ -13980,6 +14029,12 @@ function openFiches(){
 /* ---------- aide ---------- */
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
+  '<p><b>Nouveautés de la 13.6.0 : numéros de téléphone espacés ; « examen normal » sans les facteurs favorisants.</b> '+
+  'Les numéros de téléphone (patient, club, personne à prévenir, médecin traitant, adresseur, service dans le planning) s’écrivent avec des espaces, à la sortie du champ : '+
+  '06 12 34 56 78, +33 6 12 34 56 78, 00 33 6 12 34 56 78. Un numéro étranger (+ ou 00) garde l’indicatif du pays et le découpage saisi (+44 20 7946 0958) ; saisi d’un bloc, il est découpé par deux. '+
+  'Les fiches déjà enregistrées sont mises en forme à leur ouverture. '+
+  'Le bouton « examen normal » ne remplit plus les facteurs favorisants, les conditions environnementales ni la plongée des 24 heures précédentes (anamnèse, pas examen clinique), '+
+  'et ces réponses ne déclenchent plus « Incohérence à vérifier ». Le bouton « tout normal » de la section Facteurs favorisants reste disponible.</p>'+
   '<p><b>Nouveautés de la 13.5.0 : un bilan renseigné deux fois n’est compté qu’une fois.</b> Quand une colonne collée reproduit un prélèvement déjà présent '+
   '(dans la fiche ou dans une autre fiche du dossier) — même date et même heure, ou mêmes résultats datés autrement —, elle n’est pas ajoutée d’office : une fenêtre la compare à l’existant, '+
   'différences surlignées, et vous choisissez de garder l’existant (par défaut), le nouveau, de fusionner (même date et heure), ou de garder les deux. '+
@@ -15766,14 +15821,14 @@ function tblMailConf(dossier){
   const pt = tblPatient(dossier), L = tblResasDe(dossier).filter(r => r.statut === 'prevu' && r.date >= tblIsoD(new Date()));
   if(!pt.email){ toast('Pas d’adresse e-mail pour ce patient (onglet Administratif, Identité complémentaire)'); return; }
   if(!L.length){ toast('Aucun rendez-vous à venir'); return; }
-  const P = TBL.params, v = {nom:pt.nom || '', prenom:pt.prenom || '', liste:tblListeTxt(L), service:P.service, tel:P.tel, signature:P.signature};
+  const P = TBL.params, v = {nom:pt.nom || '', prenom:pt.prenom || '', liste:tblListeTxt(L), service:P.service, tel:fmtTel(P.tel), signature:P.signature};
   tblMailto(pt.email, '', tblGabarit(P.objConf, v), tblGabarit(P.txtConf, v));
 }
 function tblMailAnn(L, motif){
   const P = TBL.params, mails = Array.from(new Set(L.map(r => r.email || tblPatient(r.dossier).email).filter(Boolean)));
   const sans = L.filter(r => !(r.email || tblPatient(r.dossier).email)).map(r => r.nom || r.dossier);
   if(!mails.length){ toast('Aucune adresse e-mail parmi les patients concernés'+(sans.length ? ' : '+sans.join(', ') : '')); return; }
-  const r0 = L[0], v = {date:frDate(r0.date), heure:r0.h.replace(':', ' h '), motif:String(motif || '').toLowerCase(), service:P.service, tel:P.tel, signature:P.signature};
+  const r0 = L[0], v = {date:frDate(r0.date), heure:r0.h.replace(':', ' h '), motif:String(motif || '').toLowerCase(), service:P.service, tel:fmtTel(P.tel), signature:P.signature};
   tblMailto('', mails.join(','), tblGabarit(P.objAnn, v), tblGabarit(P.txtAnn, v));          // les adresses en copie cachée : aucun patient ne voit celle des autres
   if(sans.length) toast('Sans adresse e-mail, à prévenir autrement : '+sans.join(', '));
 }
@@ -15787,7 +15842,7 @@ function tblRdvPatient(dossier){
   const html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rendez-vous '+esc(pt.nom || dossier)+'</title><style>body{font:12pt/1.4 system-ui,sans-serif;margin:16mm}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left}h1{font-size:16pt}</style></head><body>'+
     '<h1>'+esc(P.service)+'</h1><p><b>'+esc([pt.prenom, pt.nom].filter(Boolean).join(' ') || 'Patient')+'</b> — dossier '+esc(dossier)+'</p><h2 style="font-size:13pt">Vos séances d’oxygénothérapie hyperbare</h2>'+
     '<table><tr><th>Date</th><th>Heure</th><th>Table</th><th>Séance</th><th>État</th></tr>'+(lignes || '<tr><td colspan="5">Aucune séance planifiée.</td></tr>')+'</table>'+(rdv ? '<p><b>'+esc(rdv)+'</b></p>' : '')+
-    '<p>Merci de vous présenter 15 minutes avant l’heure indiquée.'+(P.tel ? ' Contact : '+esc(P.tel)+'.' : '')+'</p></body></html>';
+    '<p>Merci de vous présenter 15 minutes avant l’heure indiquée.'+(P.tel ? ' Contact : '+esc(fmtTel(P.tel))+'.' : '')+'</p></body></html>';
   const w = window.open('', '_blank'); if(!w){ toast('Fenêtre bloquée par le navigateur : autorisez les fenêtres pour imprimer'); return; }
   w.document.write(html); w.document.close(); setTimeout(() => { try{ w.focus(); w.print(); }catch(e){} }, 300);
 }
@@ -15955,7 +16010,7 @@ function tblParam(){
   h += '<h4>Protocoles du service</h4><div class="af-sub">Étapes : « 1 » = 1 séance par jour jusqu’au nombre prescrit ; « 2x2 + 1x10 » = 2 par jour pendant 2 jours, puis 1 par jour pendant 10 jours. Jours : 1 = lundi … 6 = samedi, 0 = dimanche.</div>'+
     P.protos.map((pr, i) => '<div class="af-pl" style="border-top:1px solid var(--bd);padding-top:6px"><input'+dis+' value="'+esc(pr.l)+'" style="width:320px" onchange="tblP(\'proto\', this.value, '+i+', \'l\')"> fréquence (texte) <input'+dis+' value="'+esc(pr.freq)+'" style="width:300px" onchange="tblP(\'proto\', this.value, '+i+', \'freq\')"></div>'+
       '<div class="af-pl">étapes <input'+dis+' value="'+esc(etTxt(pr))+'" style="width:110px" onchange="tblP(\'proto\', this.value, '+i+', \'etapes\')"> jours <input'+dis+' value="'+esc(pr.jours.join(','))+'" style="width:100px" onchange="tblP(\'proto\', this.value, '+i+', \'jours\')"> séances <input'+dis+' type="number" value="'+pr.nb+'" style="width:56px" onchange="tblP(\'proto\', this.value, '+i+', \'nb\')"> réévaluation à <input'+dis+' type="number" value="'+pr.reeval+'" style="width:56px" onchange="tblP(\'proto\', this.value, '+i+', \'reeval\')">'+(ok && P.protos.length > 1 ? ' <button class="mini" onclick="tblP(\'protoDel\', 0, '+i+')">retirer</button>' : '')+'</div>').join('')+(ok ? '<button class="mini" onclick="tblP(\'protoAdd\')">+ protocole</button>' : '');
-  h += '<h4>Courriels</h4><div class="af-pl">Service <input'+dis+' value="'+esc(P.service)+'" onchange="tblP(\'service\', this.value)" style="width:240px"> téléphone <input'+dis+' value="'+esc(P.tel)+'" onchange="tblP(\'tel\', this.value)"> signature <input'+dis+' value="'+esc(P.signature)+'" onchange="tblP(\'signature\', this.value)"></div>'+
+  h += '<h4>Courriels</h4><div class="af-pl">Service <input'+dis+' value="'+esc(P.service)+'" onchange="tblP(\'service\', this.value)" style="width:240px"> téléphone <input'+dis+' inputmode="tel" value="'+esc(fmtTel(P.tel))+'" onchange="this.value=fmtTel(this.value).trim(); tblP(\'tel\', this.value)"> signature <input'+dis+' value="'+esc(P.signature)+'" onchange="tblP(\'signature\', this.value)"></div>'+
     '<div class="af-pl"><label><input type="checkbox"'+dis+(P.autoConf ? ' checked' : '')+' onchange="tblP(\'autoConf\', this.checked)"> ouvrir le courriel de confirmation dès qu’une cure est planifiée</label> <label><input type="checkbox"'+dis+(P.autoAnn ? ' checked' : '')+' onchange="tblP(\'autoAnn\', this.checked)"> proposer le courriel d’annulation à chaque table annulée</label></div>'+
     '<div class="af-pl">Objet de confirmation <input'+dis+' value="'+esc(P.objConf)+'" style="width:380px" onchange="tblP(\'objConf\', this.value)"></div><textarea'+dis+' rows="6" style="width:100%" onchange="tblP(\'txtConf\', this.value)">'+esc(P.txtConf)+'</textarea>'+
     '<div class="af-pl">Objet d’annulation <input'+dis+' value="'+esc(P.objAnn)+'" style="width:380px" onchange="tblP(\'objAnn\', this.value)"></div><textarea'+dis+' rows="6" style="width:100%" onchange="tblP(\'txtAnn\', this.value)">'+esc(P.txtAnn)+'</textarea>'+
