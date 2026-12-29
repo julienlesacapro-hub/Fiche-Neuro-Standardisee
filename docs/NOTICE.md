@@ -1,4 +1,42 @@
-# ADP — accident de plongée, version 13.6.0 (version principale)
+# ADP — accident de plongée, version 13.9.0 (version principale)
+
+> **« Copier pour Amadeus » : sans Word, depuis Edge ou Chrome (13.9.0).** Edge et Chrome ne laissent pas une page web écrire le RTF dans le
+> presse-papiers. Le bouton **copier pour Amadeus** (synthèse, CRH, comptes rendus chronique et expertise ; absent sous Firefox, où la copie
+> ordinaire suffit) y met donc le RTF **sous forme de texte**, marqué `{\*\adpcopie 1}` (ignoré des lecteurs de RTF). Le script Windows
+> **ADP-Amadeus.ps1** (Windows PowerShell 5.1, livré avec Windows ; copie lisible : `outils/ADP-Amadeus.ps1`) le relit et le repose comme vrai RTF,
+> avec sa version texte brut, comme le fait Word ; il ne touche qu'à un texte ainsi marqué et n'utilise pas le réseau.
+> - **Mise en place, une fois** : au premier « copier pour Amadeus », ADP propose de télécharger le script ; clic droit › *Exécuter avec
+>   PowerShell* › *Oui* : il se copie dans `%LOCALAPPDATA%\ADP` et crée sur le bureau le raccourci « ADP vers Amadeus », touche **Ctrl+Alt+R**.
+> - **À chaque fois** : « copier pour Amadeus » › **Ctrl+Alt+R** (un son confirme) › **Ctrl+V** dans Amadeus.
+> - **Limites** : un poste qui bloque PowerShell (stratégie d'exécution imposée, AppLocker, mode de langage restreint) empêche le script : accord du
+>   service informatique nécessaire. Non testé sur un poste Windows avec Amadeus (syntaxe du script et détection du texte vérifiées ; RTF vérifié
+>   par LibreOffice).
+
+
+> **ADP installable avec Firefox (13.8.0).** Firefox installe un site comme application **sous Windows, depuis la version 143** (fonction « web
+> apps », d'abord appelée « Taskbar Tabs ») : icône d'ajout à la barre des tâches, à droite de la barre d'adresse ; l'application s'ouvre dans sa
+> fenêtre, épinglée, avec un raccourci dans le menu Démarrer. Icône absente : version trop ancienne (une version ESR 140 ne l'a pas), ou
+> `browser.taskbarTabs.enabled` à remettre à `true` dans `about:config`, ou fonction désactivée par le service informatique. Firefox ne propose pas
+> cette installation sous macOS ni Linux.
+> - **Avec Firefox** : la copie vers le logiciel médical garde tableaux, gras et souligné (RTF). En revanche, pas d'écriture directe dans le
+>   dossier de données (cocher « Télécharger le JSON de la fiche à chaque enregistrement » et sauvegarder en archive ZIP) et pas de dictée intégrée
+>   (dictée de Windows : touche Windows + H).
+> - **Fiches saisies dans Edge** : chaque navigateur a sa propre base ; sous Firefox, « Importer / Fusionner » › le dossier de données alimenté par
+>   Edge (ou une archive ZIP) les reprend.
+> - Le menu « Installation », ouvert depuis Firefox, donne ces explications et signale une version trop ancienne.
+
+
+> **Texte rédigé modifiable ; copie vers le logiciel médical (13.7.0).**
+> - **Modifier le texte** : la synthèse, le CRH et les comptes rendus des cadres « maladie chronique » et « expertise » se corrigent directement
+>   à l'écran (cliquer dans le texte ; Ctrl+B gras, Ctrl+U souligné, ou les boutons G et S). La correction est gardée avec la fiche (fichier JSON,
+>   pas le fichier de données CSV), et c'est elle qui est copiée et imprimée. Un bandeau rappelle que le texte ne suit plus la fiche, signale si
+>   la fiche a changé depuis, et propose « Revenir au texte de l'application ». Un collage dans le texte n'apporte que du texte brut. Le texte
+>   court pour avis spécialisé reste calculé d'après la fiche.
+> - **Copier vers le logiciel médical** : les éditeurs de dossier patient fondés sur le contrôle RichEdit de Windows ne lisent que le format RTF
+>   (d'où le détour par Word, qui le fournit). Seul **Firefox** permet à une page web d'écrire le RTF dans le presse-papiers : ADP l'y met déjà ;
+>   le collage garde alors tableaux, gras et souligné. **Edge et Chrome** ne le permettent pas (seulement texte brut et HTML) : après
+>   une copie, une fenêtre l'explique et propose le même texte en fichier **.rtf** (« ne plus afficher » possible).
+
 
 > **Numéros de téléphone espacés ; « examen normal » sans les facteurs favorisants (13.6.0).**
 > - **Téléphones** (patient, club, personne à prévenir, médecin traitant, contact de l'adresseur, téléphone du service dans le planning et
