@@ -1,4 +1,17 @@
-# ADP — accident de plongée, version 13.5.0 (version principale)
+# ADP — accident de plongée, version 13.6.0 (version principale)
+
+> **Numéros de téléphone espacés ; « examen normal » sans les facteurs favorisants (13.6.0).**
+> - **Téléphones** (patient, club, personne à prévenir, médecin traitant, contact de l'adresseur, téléphone du service dans le planning et
+>   ses courriels) : mis en forme avec des espaces à la sortie du champ, et à l'ouverture d'une fiche plus ancienne. France : `06 12 34 56 78`,
+>   `+33 6 12 34 56 78`, `00 33 6 12 34 56 78` (le « (0) » de `+33 (0)6…` est retiré). Étranger (`+` ou `00`) : l'indicatif du pays, lu selon le plan
+>   de numérotation de l'UIT (E.164 : 1, 2 ou 3 chiffres), puis le découpage saisi s'il y en a un (`+44 20 7946 0958`, `+1 415 555 2671`) ; un bloc de
+>   plus de quatre chiffres, ou un numéro saisi sans séparateur, est découpé par deux en partant de la fin (usage français, pas celui du pays).
+>   Numéros courts (15, 112, 3624) et texte autour (« domicile », « poste 4512 », e-mail) inchangés ; deux numéros français collés sont séparés.
+> - **Bouton « examen normal »** : ne touche plus les **facteurs favorisants**, les **conditions environnementales** ni la **plongée dans les
+>   24 heures précédentes**, qui relèvent de l'anamnèse et non de l'examen clinique. Leurs réponses (fatigue OUI, procédure non respectée…)
+>   ne comptent plus parmi les items anormaux : plus de message « Incohérence à vérifier » à cause d'elles. Le bouton « tout normal » propre à la
+>   section « Facteurs favorisants » reste disponible, et le compte rendu les rapporte comme avant.
+
 
 > **Biologie : bilan renseigné deux fois (13.5.0).** Une colonne collée qui reproduit un prélèvement déjà présent — dans la fiche ou dans une
 > autre fiche du dossier — n'est prise en compte **qu'une fois**. Est un doublon : un prélèvement de **même date et même heure** ayant au moins une
