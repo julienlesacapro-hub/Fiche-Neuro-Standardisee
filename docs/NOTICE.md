@@ -1,4 +1,17 @@
-# ADP — accident de plongée, version 13.8.0 (version principale)
+# ADP — accident de plongée, version 13.9.0 (version principale)
+
+> **« Copier pour Amadeus » : sans Word, depuis Edge ou Chrome (13.9.0).** Edge et Chrome ne laissent pas une page web écrire le RTF dans le
+> presse-papiers. Le bouton **copier pour Amadeus** (synthèse, CRH, comptes rendus chronique et expertise ; absent sous Firefox, où la copie
+> ordinaire suffit) y met donc le RTF **sous forme de texte**, marqué `{\*\adpcopie 1}` (ignoré des lecteurs de RTF). Le script Windows
+> **ADP-Amadeus.ps1** (Windows PowerShell 5.1, livré avec Windows ; copie lisible : `outils/ADP-Amadeus.ps1`) le relit et le repose comme vrai RTF,
+> avec sa version texte brut, comme le fait Word ; il ne touche qu'à un texte ainsi marqué et n'utilise pas le réseau.
+> - **Mise en place, une fois** : au premier « copier pour Amadeus », ADP propose de télécharger le script ; clic droit › *Exécuter avec
+>   PowerShell* › *Oui* : il se copie dans `%LOCALAPPDATA%\ADP` et crée sur le bureau le raccourci « ADP vers Amadeus », touche **Ctrl+Alt+R**.
+> - **À chaque fois** : « copier pour Amadeus » › **Ctrl+Alt+R** (un son confirme) › **Ctrl+V** dans Amadeus.
+> - **Limites** : un poste qui bloque PowerShell (stratégie d'exécution imposée, AppLocker, mode de langage restreint) empêche le script : accord du
+>   service informatique nécessaire. Non testé sur un poste Windows avec Amadeus (syntaxe du script et détection du texte vérifiées ; RTF vérifié
+>   par LibreOffice).
+
 
 > **ADP installable avec Firefox (13.8.0).** Firefox installe un site comme application **sous Windows, depuis la version 143** (fonction « web
 > apps », d'abord appelée « Taskbar Tabs ») : icône d'ajout à la barre des tâches, à droite de la barre d'adresse ; l'application s'ouvre dans sa

@@ -902,6 +902,79 @@ tr.af-hl td{background:#fff6d6;transition:background 1.5s}
   </div>
   <iframe id="genframe" title="Générateur de courriers du SMHEP"></iframe>
 </div>
+<!-- 13.9.0 : script Windows « ADP vers Amadeus », téléchargé depuis l'application (voir amaScriptDl) ; du texte, jamais exécuté par la page -->
+<script type="text/plain" id="ps_amadeus">
+# ADP vers Amadeus : copie avec tableaux, gras et souligné (ADP 13.9.0)
+#
+# Edge et Chrome ne laissent pas une page web écrire le format RTF dans le presse-papiers ; or l'éditeur d'Amadeus ne lit que le RTF
+# (d'où le détour par Word). Le bouton « copier pour Amadeus » d'ADP copie donc le compte rendu en RTF sous forme de texte ; ce script le
+# relit et le repose dans le presse-papiers comme vrai RTF (avec sa version en texte brut), comme le ferait Word. Il ne modifie rien d'autre,
+# n'envoie rien sur le réseau et ne touche qu'à un texte marqué par ADP.
+#
+# Mise en place (une fois) : clic droit sur ce fichier > « Exécuter avec PowerShell », puis « Oui » : le script se copie dans
+# %LOCALAPPDATA%\ADP et crée sur le bureau le raccourci « ADP vers Amadeus », touche Ctrl+Alt+R.
+# Usage : dans ADP, « copier pour Amadeus » ; Ctrl+Alt+R (un son confirme) ; Ctrl+V dans Amadeus.
+param([switch]$Installer)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+$titre = 'ADP vers Amadeus'
+$marque = '\*\adpcopie'
+
+function Lire-Texte {
+  for($i = 0; $i -lt 10; $i++){
+    try { $t = [System.Windows.Forms.Clipboard]::GetText(); if($null -eq $t){ return '' } return $t } catch { Start-Sleep -Milliseconds 100 }
+  }
+  return ''
+}
+
+function Installer-Raccourci {
+  $dossier = Join-Path $env:LOCALAPPDATA 'ADP'
+  New-Item -ItemType Directory -Force -Path $dossier | Out-Null
+  $cible = Join-Path $dossier 'ADP-Amadeus.ps1'
+  if($PSCommandPath -and ($PSCommandPath -ne $cible)){ Copy-Item -LiteralPath $PSCommandPath -Destination $cible -Force }
+  $ws = New-Object -ComObject WScript.Shell
+  $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'ADP vers Amadeus.lnk'))
+  $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $lnk.Arguments = '-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $cible + '"'
+  $lnk.Hotkey = 'CTRL+ALT+R'
+  $lnk.WindowStyle = 7
+  $lnk.Description = 'ADP : copie pour Amadeus (RTF)'
+  $lnk.Save()
+  [System.Windows.Forms.MessageBox]::Show(
+    "Raccourci créé sur le bureau : « ADP vers Amadeus », touche Ctrl+Alt+R.`n`n" +
+    "Dans ADP : « copier pour Amadeus », puis Ctrl+Alt+R, puis Ctrl+V dans Amadeus.`n`n" +
+    "Le raccourci doit rester sur le bureau pour que la touche fonctionne.", $titre) | Out-Null
+}
+
+try {
+  $t = Lire-Texte
+  $adp = $t.StartsWith('{\rtf1') -and $t.Contains($marque)
+  if($Installer){ Installer-Raccourci; exit 0 }
+  if(-not $adp){
+    $r = [System.Windows.Forms.MessageBox]::Show(
+      "Le presse-papiers ne contient pas de texte copié avec « copier pour Amadeus » dans ADP.`n`n" +
+      "Créer (ou recréer) le raccourci clavier Ctrl+Alt+R sur le bureau ?", $titre, 'YesNo', 'Question')
+    if($r -eq 'Yes'){ Installer-Raccourci }
+    exit 0
+  }
+  # la version texte brut, lue par un RichTextBox (contrôle des éditeurs de Windows) : elle prouve aussi que le RTF est lisible
+  $rtb = New-Object System.Windows.Forms.RichTextBox
+  $rtb.Rtf = $t
+  $d = New-Object System.Windows.Forms.DataObject
+  $d.SetData([System.Windows.Forms.DataFormats]::Rtf, $t)
+  $d.SetData([System.Windows.Forms.DataFormats]::UnicodeText, $rtb.Text)
+  $ok = $false
+  for($i = 0; $i -lt 10 -and -not $ok; $i++){
+    try { [System.Windows.Forms.Clipboard]::SetDataObject($d, $true); $ok = $true } catch { Start-Sleep -Milliseconds 100 }
+  }
+  if(-not $ok){ throw 'Presse-papiers occupé par une autre application : réessayez.' }
+  [System.Media.SystemSounds]::Asterisk.Play()
+} catch {
+  [System.Windows.Forms.MessageBox]::Show("Conversion impossible : " + $_.Exception.Message, $titre, 'OK', 'Warning') | Out-Null
+  exit 1
+}
+</script>
 <script>
 "use strict";
 /* ---------- canal de diffusion ----------
@@ -5508,7 +5581,7 @@ function renderFormInner(){
        '<span class="caret">&#9660;</span>Synthèse rédigée (générée automatiquement, modifiable)'+
        '<span class="fill">'+
        (ftype()===1 ? '<button class="mini" id="btn_avis" onclick="copyAvis()" data-tip="Texte court de la consultation initiale pour une demande d’avis spécialisé : '+nbFr(AVIS_MAX)+' caractères au plus (un retour à la ligne compte pour deux, comme sous Windows), sans tableau (la biologie est résumée en une phrase), en texte brut. Le texte complet se copie avec « copier le texte intégral ».">copier Avis Spécialisé Résurgences</button>' : '')+
-       '<button class="mini" id="btn_synth" onclick="copySynth()" data-tip="La synthèse complète, avec ses tableaux de biologie, en texte enrichi : titres soulignés, anomalies en gras">copier le texte intégral</button></span></h3>'+
+       amaBtn('syn')+'<button class="mini" id="btn_synth" onclick="copySynth()" data-tip="La synthèse complète, avec ses tableaux de biologie, en texte enrichi : titres soulignés, anomalies en gras">copier le texte intégral</button></span></h3>'+
        '<div class="body"><div id="synth_bar"></div><div id="synth" class="rich"'+crAttrs('syn')+'></div>'+
        (ftype()===1 ? '<details id="avisbox"><summary id="avissum"></summary><div id="avis"></div></details>' : '')+'</div></div>';
 
@@ -9425,10 +9498,10 @@ function copyRich(html, txt, okMsg, rtf){
    concerné : il est recalculé d'après la fiche. Le texte modifié ne va pas dans le fichier de données (CSV) ; il va dans le JSON de la fiche.
    ===================================================================== */
 const CR_KINDS = {
-  syn:{nom:'la synthèse',  gen:()=>blocksHTML(narrativeBlocks())},
-  crh:{nom:'le CRH',       gen:()=>blocksHTML(crhBlocks())},
-  chr:{nom:'le compte rendu', gen:()=>blocksHTML(chrCRBlocks(REC.d))},
-  exp:{nom:'le compte rendu', gen:()=>blocksHTML(expCRBlocks(REC.d))}
+  syn:{nom:'la synthèse',  bl:()=>narrativeBlocks(),     gen:()=>blocksHTML(narrativeBlocks())},
+  crh:{nom:'le CRH',       bl:()=>crhBlocks(),           gen:()=>blocksHTML(crhBlocks())},
+  chr:{nom:'le compte rendu', bl:()=>chrCRBlocks(REC.d), gen:()=>blocksHTML(chrCRBlocks(REC.d))},
+  exp:{nom:'le compte rendu', bl:()=>expCRBlocks(REC.d), gen:()=>blocksHTML(expCRBlocks(REC.d))}
 };
 const crHash = s => { let h = 5381; s = String(s || ''); for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const crMan = k => { const m = REC && REC.d.cr_man; return (m && m[k] && typeof m[k].html === 'string') ? m[k] : null; };
@@ -9571,9 +9644,11 @@ function crRtfInfo(rtf){
   modalHTML('<div style="max-width:640px"><h3>Copié, mais sans le format RTF</h3>'+
     '<p>Ce navigateur (Edge, Chrome) ne permet pas à une page web de mettre le format <b>RTF</b> dans le presse-papiers : seuls le texte brut et le HTML y sont. '+
     'Un éditeur de dossier patient qui ne lit que le RTF — c’est ce que suggère le passage obligé par Word — colle alors le texte sans tableau, sans gras ni souligné.</p>'+
-    '<p><b>1. Le plus simple : utiliser ADP dans Firefox.</b> Le bouton « copier » y écrit aussi le RTF ; le collage dans le logiciel médical garde tableaux, gras et souligné, sans passer par Word. '+
+    '<p><b>1. Rester sur ce navigateur : « copier pour Amadeus ».</b> Ce bouton, avec un petit script Windows lancé par Ctrl+Alt+R, colle tableaux, gras et souligné dans Amadeus sans Word. '+
+    '<button class="mini" onclick="amaAide()">Mise en place</button></p>'+
+    '<p><b>2. Ou utiliser ADP dans Firefox.</b> Le bouton « copier » y écrit aussi le RTF ; le collage dans le logiciel médical garde tableaux, gras et souligné, sans passer par Word. '+
     'Sous Windows, Firefox 143 ou plus récent installe ADP comme une application (icône d’ajout à la barre des tâches) ; la marche à suivre, et ce qui change (dossier de données, dictée), est dans le menu « Installation » ouvert depuis Firefox.</p>'+
-    '<p><b>2. Sinon : le texte en fichier .rtf</b>, à insérer dans le logiciel médical s’il propose d’insérer un document, ou à ouvrir (Word) pour le copier.</p>'+
+    '<p><b>3. Sinon : le texte en fichier .rtf</b>, à insérer dans le logiciel médical s’il propose d’insérer un document, ou à ouvrir (Word) pour le copier.</p>'+
     '<div class="af-btns"><button class="tb gd" onclick="crRtfDl()">Télécharger en .rtf</button></div>'+
     '<label style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" onchange="try{localStorage.setItem(\'adp_rtf_info\', this.checked ? \'0\' : \'1\')}catch(e){}"> Ne plus afficher ce message</label></div>');
 }
@@ -9581,6 +9656,53 @@ function crRtfDl(){
   if(!CR_RTF){ toast('Copiez d’abord un texte'); return; }
   dlBlob('compte-rendu-'+today()+'.rtf', new Blob([CR_RTF], {type:'application/rtf'}));
 }
+/* ---------- « copier pour Amadeus » (13.9.0) ----------
+   Hors Firefox, le RTF ne peut pas aller dans le presse-papiers comme RTF ; il y va comme TEXTE (ce qu'Edge et Chrome permettent), marqué par
+   une destination ignorée des lecteurs de RTF ({\*\adpcopie 1}). Le script Windows « ADP vers Amadeus » (Ctrl+Alt+R) le relit et le repose comme
+   vrai RTF, avec sa version en texte brut ; Ctrl+V dans Amadeus colle alors tableaux, gras et souligné, sans passer par Word. */
+const rtfAdp = r => r.replace('\\viewkind4', '{\\*\\adpcopie 1}\\viewkind4');
+function crAmadeus(k){
+  if(!REC) return;
+  const m = crMan(k);
+  let rtf = '';
+  if(m) rtf = htmlRTF(crClean(m.html));
+  else { const B = CR_KINDS[k].bl(); if(B.length) rtf = blocksRTF(B); }
+  if(!rtf){ toast('Rien à copier'); return; }
+  rtf = rtfAdp(rtf);
+  const fin = () => {
+    toast('Copié pour Amadeus : appuyez sur Ctrl+Alt+R, puis Ctrl+V dans Amadeus', 6000);
+    let vu = false; try{ vu = localStorage.getItem('adp_amadeus')==='1'; }catch(e){}
+    if(!vu) amaAide();
+  };
+  const viaSel = () => {
+    const ta = document.createElement('textarea'); ta.value = rtf; ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try{ ok = document.execCommand('copy'); }catch(e){} ta.remove();
+    if(ok) fin(); else toast('Copie impossible');
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(rtf).then(fin, viaSel); else viaSel();
+}
+/* la mise en place, montrée au premier « copier pour Amadeus » et depuis la fenêtre d'après-copie */
+function amaAide(){
+  modalHTML('<div style="max-width:660px"><h3>Copier pour Amadeus : mise en place (une fois)</h3>'+
+    '<p>Un petit script Windows fait ce que fait Word lors de votre détour : il pose le texte dans le presse-papiers au format <b>RTF</b>, '+
+    'celui que lit l’éditeur d’Amadeus. Il ne modifie rien d’autre, n’envoie rien sur le réseau et ne touche qu’à un texte copié par ce bouton.</p>'+
+    '<ol><li><button class="tb gd" onclick="amaScriptDl()">Télécharger le script</button> (<code>ADP-Amadeus.ps1</code>). '+
+    'Si le navigateur le signale comme « peu courant », choisissez <b>Conserver</b>.</li>'+
+    '<li>Dans le dossier Téléchargements : clic droit sur <code>ADP-Amadeus.ps1</code> › <b>Exécuter avec PowerShell</b>, puis <b>Oui</b>. '+
+    'Le raccourci « ADP vers Amadeus » est créé sur le bureau, touche <b>Ctrl+Alt+R</b> (laissez-le sur le bureau).</li></ol>'+
+    '<p><b>Ensuite, à chaque fois</b> : « copier pour Amadeus » dans ADP › <b>Ctrl+Alt+R</b> (un son confirme) › <b>Ctrl+V</b> dans Amadeus.</p>'+
+    '<div class="note">Si le script ne se lance pas, ou si un message parle de stratégie d’exécution, de script désactivé ou de mode de langage restreint, '+
+    'le poste bloque les scripts PowerShell : il faut l’accord du service informatique (le script est lisible : un fichier texte de 70 lignes). '+
+    'À défaut : Firefox (copie directe), ou le détour par Word.</div>'+
+    '<label style="display:block;margin-top:8px;font-size:12.5px"><input type="checkbox" onchange="try{localStorage.setItem(\'adp_amadeus\', this.checked ? \'1\' : \'0\')}catch(e){}"> '+
+    'C’est fait : ne plus afficher cette fenêtre (elle reste accessible depuis la fenêtre qui suit « copier le texte intégral »)</label></div>');
+}
+function amaScriptDl(){
+  const el = document.getElementById('ps_amadeus'); if(!el){ toast('Script introuvable'); return; }
+  const t = el.textContent.replace(/^\n/, '').replace(/\r?\n/g, '\r\n');
+  dlBlob('ADP-Amadeus.ps1', new Blob(['\ufeff'+t], {type:'text/plain;charset=utf-8'}));       // BOM : Windows PowerShell 5.1 lit alors les accents
+}
+const amaBtn = k => isFirefox() ? '' : '<button class="mini" onclick="crAmadeus(\''+k+'\')" data-tip="Copie le texte pour le script « ADP vers Amadeus » (Ctrl+Alt+R) : tableaux, gras et souligné collés dans Amadeus sans passer par Word">copier pour Amadeus</button>';
 
 /* =====================================================================
    COMPTE RENDU D'HOSPITALISATION (CRH)
@@ -9881,7 +10003,7 @@ function crhBlock(){
   const closed = CLOSED.crh ? ' closed' : '';
   return '<div class="sec'+closed+'" id="s_crh"><h3 onclick="if(!event.target.closest(\'button\'))toggleSec(\'crh\')">'+
     '<span class="caret">&#9660;</span>Compte rendu d’hospitalisation (CRH)'+
-    '<span class="fill"><span class="badge" id="crhn"></span><button class="mini" onclick="copyCRH()">copier le CRH</button></span></h3>'+
+    '<span class="fill"><span class="badge" id="crhn"></span>'+amaBtn('crh')+'<button class="mini" onclick="copyCRH()">copier le CRH</button></span></h3>'+
     '<div class="body"><div class="note" style="background:#f2f6fb;border-color:#c9d8ea">Texte enrichi, sans en-tête, écrit à partir de '+
     '<b>toutes les fiches de ce dossier</b> : histoire et examen d’admission, prise en charge, examens paracliniques réunis, évolution horodatée '+
     '(améliorations, aggravations, autres modifications d’une fiche à l’autre), examen de sortie, évolution des scores, diagnostic retenu, examens à réaliser '+
@@ -11302,7 +11424,7 @@ function sortedDB(){
    l'explique (diagnostic) et propose ce qui fonctionne : « Exporter tout en JSON » (dossier choisi, ou archive
    ZIP), téléchargement du JSON à chaque enregistrement, import d'un dossier ou d'une archive.
    ===================================================================== */
-const APP_VERSION = '13.8.0';
+const APP_VERSION = '13.9.0';
 /* hasPicker teste une fonction de l'API au moment de s'en servir : une extension ou un réglage du navigateur peut la retirer */
 const hasPicker = name => { try{ return typeof window[name] === 'function'; }catch(e){ return false; } };
 let FSA = hasPicker('showDirectoryPicker');
@@ -14202,6 +14324,10 @@ function openFiches(){
 /* ---------- aide ---------- */
 function openHelp(){
   modalHTML('<h3>Mode d\'emploi</h3>'+
+  '<p><b>Nouveautés de la 13.9.0 : « copier pour Amadeus », sans passer par Word, depuis Edge ou Chrome.</b> Le bouton copie la synthèse, le CRH ou le compte rendu '+
+  'pour un petit script Windows (téléchargé depuis ADP, mis en place une fois : clic droit › Exécuter avec PowerShell) qui, sur la touche <b>Ctrl+Alt+R</b>, '+
+  'pose le texte au format RTF dans le presse-papiers ; Ctrl+V dans Amadeus colle alors tableaux, gras et souligné. Un poste qui bloque les scripts PowerShell '+
+  'demande l’accord du service informatique.</p>'+
   '<p><b>Nouveautés de la 13.8.0 : ADP installable avec Firefox.</b> Sous Windows, Firefox 143 ou plus récent installe ADP comme une application (icône d’ajout à la barre des tâches, à droite de la barre d’adresse) : '+
   'fenêtre à part, épinglée, et copie vers le logiciel médical avec tableaux, gras et souligné. Le menu « Installation », ouvert depuis Firefox, donne la marche à suivre, la solution si l’icône manque, '+
   'ce qui change (pas d’écriture directe dans le dossier de données, pas de dictée intégrée) et comment reprendre les fiches saisies dans Edge (« Importer / Fusionner » › dossier de données).</p>'+
@@ -16298,7 +16424,7 @@ function chrCRBox(){
     ' <button type="button" class="mini" onclick="chrCRVoir()">voir le compte rendu</button> <button type="button" class="mini" onclick="chrCRCopier()">copier</button>'+
     '<div style="color:var(--ink2);font-size:12px;margin-top:4px">Le compte rendu est aussi la première page du document imprimé (bouton PDF) de la consultation initiale.</div></div>';
 }
-function chrCRVoir(){ modalHTML('<div style="max-width:760px">'+crBarWrap('chr')+'<div class="psyn"'+crAttrs('chr')+'>'+crHTML('chr')+'</div></div><div class="af-btns"><button class="tb gd" onclick="chrCRCopier()">Copier</button></div>'); }
+function chrCRVoir(){ modalHTML('<div style="max-width:760px">'+crBarWrap('chr')+'<div class="psyn"'+crAttrs('chr')+'>'+crHTML('chr')+'</div></div><div class="af-btns"><button class="tb gd" onclick="chrCRCopier()">Copier</button>'+(isFirefox() ? '' : ' <button class="tb" onclick="crAmadeus(\'chr\')">Copier pour Amadeus</button>')+'</div>'); }
 function chrCRCopier(){ crCopy('chr', ()=>chrCRBlocks(REC.d), 'Compte rendu copié'); }
 /* ---------- consultation d'expertise (12.8.1) ---------- */
 const expLab = (L, v) => (L.find(o=>o.v===v) || {}).l || '';
@@ -16366,7 +16492,7 @@ function expCRBox(){
     ' <button type="button" class="mini" onclick="expCRVoir()">voir le compte rendu</button> <button type="button" class="mini" onclick="expCRCopier()">copier</button>'+
     '<div style="color:var(--ink2);font-size:12px;margin-top:4px">Le compte rendu est aussi la première page du document imprimé. Ce n’est pas un certificat d’aptitude réglementaire : celui-ci garde son propre modèle.</div></div>';
 }
-function expCRVoir(){ modalHTML('<div style="max-width:760px">'+crBarWrap('exp')+'<div class="psyn"'+crAttrs('exp')+'>'+crHTML('exp')+'</div></div><div class="af-btns"><button class="tb gd" onclick="expCRCopier()">Copier</button></div>'); }
+function expCRVoir(){ modalHTML('<div style="max-width:760px">'+crBarWrap('exp')+'<div class="psyn"'+crAttrs('exp')+'>'+crHTML('exp')+'</div></div><div class="af-btns"><button class="tb gd" onclick="expCRCopier()">Copier</button>'+(isFirefox() ? '' : ' <button class="tb" onclick="crAmadeus(\'exp\')">Copier pour Amadeus</button>')+'</div>'); }
 function expCRCopier(){ crCopy('exp', ()=>expCRBlocks(REC.d), 'Compte rendu copié'); }
 function expPrint(){
   const d = REC.d;
